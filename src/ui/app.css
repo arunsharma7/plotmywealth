@@ -1,0 +1,1026 @@
+/* The page frame and everything that fills it. Forms and dialogs are in index.css. */
+
+/* Space that the phone's own clock, camera and home bar take. Every edge that can touch them uses these. */
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --side-width: 226px;
+  --inspector-width: 380px;
+  --topbar-height: 60px;
+  /* The phone's menu floats above the bottom edge, just clear of the home line. */
+  --menu-gap: max(14px, calc(var(--safe-bottom) - 10px));
+  --menu-bar: 66px;
+  --menu-height: calc(var(--menu-bar) + var(--menu-gap));
+}
+
+html {
+  font-size: 16px;
+  background: var(--ground);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/* iOS 26 gives an app on the home screen less height than the screen, unless its page is as tall as the screen.
+   The body is fixed and adds no height, so the page says how tall it is here. The cap keeps the page from
+   scrolling where the height is right already. https://bugs.webkit.org/show_bug.cgi?id=301108 */
+@media (display-mode: standalone) {
+  html { min-height: min(100lvh, calc(100% + env(safe-area-inset-top, 0px))); }
+}
+
+/* The document itself never scrolls or bounces, so the header can't slide under the clock. Only .pmw-main scrolls. */
+body {
+  position: fixed;
+  inset: 0 0 auto;
+  height: 100%; /* never more than the browser gives: a phone cuts off what lies outside, and the menu with it */
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+#root {
+  height: 100%;
+}
+
+.pmw-icon { flex: none; display: block; }
+
+.pmw-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ─── Frame ─── */
+
+.pmw-shell {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  background: var(--ground);
+}
+
+.pmw-skip {
+  position: absolute;
+  z-index: 90;
+  left: calc(12px + var(--safe-left));
+  top: calc(12px + var(--safe-top));
+  padding: 10px 14px;
+  background: var(--ink);
+  color: var(--ground);
+  border-radius: 8px;
+  transform: translateY(-300%);
+}
+
+.pmw-skip:focus { transform: none; }
+
+.pmw-side {
+  flex: none;
+  width: calc(var(--side-width) + var(--safe-left));
+  display: flex;
+  flex-direction: column;
+  padding: var(--safe-top) 12px calc(16px + var(--safe-bottom)) calc(12px + var(--safe-left));
+  background: var(--panel);
+  border-right: 1px solid var(--rule);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.pmw-side button,
+.pmw-crumbs button,
+.pmw-phone-top button,
+.pmw-phone-nav button,
+.pmw-more-group button,
+.pmw-menu button {
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pmw-side .pmw-side-brand {
+  height: 60px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 8px;
+  font-family: var(--font-display);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.pmw-side .pmw-side-plan {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: var(--ground);
+}
+
+.pmw-side-plan span { display: flex; flex-direction: column; min-width: 0; }
+.pmw-side-plan small { font-size: 0.75rem; color: var(--details); }
+.pmw-side-plan strong { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.pmw-side-group { display: flex; flex-direction: column; gap: 2px; margin-top: 14px; }
+.pmw-side-label { padding: 4px 10px; font-size: 0.8125rem; color: var(--details); }
+
+.pmw-side .pmw-side-item {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 38px;
+  padding: 0 10px;
+  border-radius: 8px;
+  font-weight: 500;
+}
+
+.pmw-side .pmw-side-item:hover { background: var(--panel-subtle); }
+.pmw-side .pmw-side-item[aria-current="page"] { background: var(--sub); font-weight: 600; }
+.pmw-side-gap { flex: 1; min-height: 24px; }
+
+.pmw-column { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+
+.pmw-top {
+  flex: none;
+  height: calc(var(--topbar-height) + var(--safe-top));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: var(--safe-top) calc(32px + var(--safe-right)) 0 32px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.pmw-crumbs { display: flex; align-items: center; min-width: 0; font-size: 0.875rem; white-space: nowrap; overflow: hidden; }
+.pmw-crumbs button { color: var(--details); padding: 8px 0; overflow: hidden; text-overflow: ellipsis; }
+.pmw-crumbs button:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
+.pmw-crumb { display: flex; align-items: center; gap: 6px; margin-left: 6px; color: var(--details); }
+.pmw-crumb [aria-current] { color: var(--ink); font-weight: 600; }
+
+.pmw-top-tools { flex: none; display: flex; align-items: center; gap: 8px; }
+
+.pmw-saved {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--details);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.pmw-saved:hover { background: var(--panel-subtle); }
+.pmw-saved[data-state="unsaved"] { color: var(--caution); }
+
+.pmw-search-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 36px;
+  padding: 0 10px 0 12px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--details);
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.pmw-search-btn kbd { font: inherit; font-size: 0.75rem; padding: 1px 5px; border: 1px solid var(--rule); border-radius: 4px; }
+
+.pmw-avatar {
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--ground);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pmw-menu-root { position: relative; }
+
+.pmw-menu {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 264px;
+  max-width: calc(100vw - 24px);
+  padding: 6px;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  background: var(--panel);
+  box-shadow: 0 16px 40px -18px rgba(23, 21, 17, 0.45);
+}
+
+.pmw-menu-head { display: flex; flex-direction: column; padding: 8px 10px 10px; border-bottom: 1px solid var(--rule); margin-bottom: 6px; }
+.pmw-menu-head strong { font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+.pmw-menu button { display: flex; align-items: center; gap: 11px; width: 100%; min-height: 44px; padding: 0 10px; border-radius: 8px; }
+.pmw-menu button:hover { background: var(--sub); }
+
+.pmw-main {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  padding: 30px calc(32px + var(--safe-right)) calc(40px + var(--safe-bottom)) 32px;
+  outline: none;
+}
+
+/* ─── Page ─── */
+
+.pmw-page { display: flex; align-items: flex-start; gap: 40px; max-width: 2300px; margin: 0 auto; }
+.pmw-page-narrow { max-width: 60rem; }
+.pmw-page-body { flex: 1 1 640px; min-width: 0; display: flex; flex-direction: column; gap: 26px; }
+.pmw-page-aside { flex: 0 0 292px; padding-left: 26px; border-left: 1px solid var(--rule); }
+.pmw-page-head { display: flex; flex-direction: column; gap: 10px; }
+
+.pmw-answer {
+  max-width: 22em;
+  font-family: var(--font-display);
+  font-size: 2.5rem;
+  font-weight: 600;
+  line-height: 1.22;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+/* Behind the whole headline, so it never paints over the tails of letters on the line above. Every headline with a
+   mark keeps it to itself. Without that it slides behind the card the headline stands on, and can't be seen. */
+:is(h1, h2, h3) { isolation: isolate; }
+.pmw-mark {
+  position: relative;
+  z-index: -1;
+  padding: 0 0.14em;
+  border-radius: 0.12em;
+  background: var(--highlight);
+  color: var(--on-highlight);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.pmw-lead { max-width: 46em; font-size: 1rem; line-height: 1.5; color: var(--details); }
+.pmw-small { font-size: 0.8125rem; line-height: 1.45; font-weight: 400; color: var(--details); }
+.pmw-advice-star { color: var(--details); font-weight: 400; }
+.pmw-advice { max-width: 80em; padding-top: 14px; border-top: 1px solid var(--rule); font-size: 0.8125rem; line-height: 1.5; color: var(--details); }
+.pmw-sources { max-width: 80em; font-size: 0.8125rem; line-height: 1.5; color: var(--details); }
+
+.pmw-explained {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: inherit;
+  text-decoration: underline dotted var(--details);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.pmw-lead .pmw-explained { color: var(--ink); }
+
+.pmw-link {
+  align-self: flex-start;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: underline var(--details);
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.pmw-section { display: flex; flex-direction: column; gap: 10px; }
+.pmw-section-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; }
+.pmw-h2 { font-family: var(--font-display); font-size: 1.25rem; font-weight: 600; line-height: 1.25; letter-spacing: -0.01em; }
+
+.pmw-tabs { display: flex; gap: 26px; border-bottom: 1px solid var(--rule); }
+
+.pmw-tab {
+  padding: 10px 0 12px;
+  margin-bottom: -1px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--details);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.pmw-tab[aria-current="page"] { color: var(--ink); border-bottom-color: var(--ink); }
+.pmw-tab-short { display: none; }
+
+.pmw-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--ink); border-bottom: 1px solid var(--rule); }
+.pmw-facts[data-count="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.pmw-facts[data-count="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.pmw-fact { display: flex; flex-direction: column; gap: 3px; padding: 14px 18px; border-left: 1px solid var(--rule); }
+.pmw-fact:first-child { padding-left: 0; border-left: 0; }
+.pmw-fact dt, .pmw-fact-note { font-size: 0.8125rem; line-height: 1.4; color: var(--details); }
+.pmw-fact-value { font-family: var(--font-display); font-size: 1.6875rem; font-weight: 600; line-height: 1.15; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+
+.pmw-note { display: flex; flex-direction: column; gap: 6px; padding: 16px 0; border-top: 1px solid var(--rule); }
+.pmw-notes .pmw-h2 { padding-bottom: 12px; }
+.pmw-note h3 { font-size: 0.9375rem; font-weight: 600; line-height: 1.35; }
+.pmw-note p { font-size: 0.875rem; line-height: 1.5; color: var(--details); text-wrap: pretty; }
+
+.pmw-lines { display: flex; flex-direction: column; border-bottom: 1px solid var(--rule); }
+
+.pmw-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  min-height: 44px;
+  padding: 11px 0;
+  border: 0;
+  border-top: 1px solid var(--rule);
+  background: none;
+  color: inherit;
+  text-align: left;
+}
+
+button.pmw-line { cursor: pointer; }
+button.pmw-line:hover .pmw-line-title { text-decoration: underline; text-underline-offset: 4px; }
+.pmw-line-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pmw-line-title { font-weight: 600; overflow-wrap: anywhere; }
+.pmw-line-meta { font-size: 0.8125rem; line-height: 1.4; color: var(--details); }
+.pmw-line-value { flex: none; display: flex; align-items: center; gap: 6px; font-family: var(--font-display); font-size: 1.0625rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.pmw-line-value .pmw-icon { color: var(--details); }
+
+.pmw-levers { border-bottom: 1px solid var(--rule); }
+
+.pmw-lever {
+  display: grid;
+  grid-template-columns: minmax(0, 250px) minmax(0, 1fr) 128px;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  min-height: 44px;
+  padding: 4px 0;
+  border: 0;
+  border-top: 1px solid var(--rule);
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pmw-lever:hover .pmw-lever-name { text-decoration: underline; text-underline-offset: 4px; }
+.pmw-lever-name { font-weight: 600; }
+.pmw-lever-bar { display: flex; height: 12px; background: var(--sub); border-radius: 3px; overflow: hidden; }
+.pmw-lever-bar span { background: var(--band-inner); }
+.pmw-lever-bar .gain { background: var(--series-forest); }
+.pmw-lever-bar .drop { background: var(--loss); }
+.pmw-lever-value { font-family: var(--font-display); font-weight: 600; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* ─── Stress test, What if, Compare ─── */
+
+.pmw-hundred { display: flex; flex-direction: column; gap: 14px; container: hundred / inline-size; }
+.pmw-hundred-grid { display: grid; grid-template-columns: repeat(25, minmax(0, 1fr)); gap: 3px; max-width: 1000px; }
+.pmw-hundred-grid i { aspect-ratio: 1; border-radius: 3px; background: var(--series-forest); }
+.pmw-hundred [data-kind="late"] { background: var(--loss); }
+.pmw-hundred [data-kind="early"] { background: var(--danger); }
+.pmw-hundred .pmw-legend [data-kind] { width: 12px; height: 12px; border-radius: 3px; }
+@container hundred (max-width: 560px) {
+  .pmw-hundred-grid { grid-template-columns: repeat(20, minmax(0, 1fr)); }
+}
+
+.pmw-starts-read { font-size: 0.9375rem; font-variant-numeric: tabular-nums; }
+.pmw-cross { color: var(--danger); margin-right: 6px; }
+
+.pmw-factors { border-bottom: 1px solid var(--rule); container: factors / inline-size; }
+.pmw-factor { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 6px 24px; padding: 14px 0; border-top: 1px solid var(--rule); }
+.pmw-factor-name { grid-row: span 2; font-size: 0.9375rem; font-weight: 600; }
+.pmw-factor-bar { position: relative; height: 22px; border-radius: 4px; background: var(--sub); }
+.pmw-factor-bar span { position: absolute; top: 0; height: 100%; }
+.pmw-factor-bar .drop { background: var(--loss); border-radius: 4px 0 0 4px; }
+.pmw-factor-bar .gain { background: var(--series-forest); border-radius: 0 4px 4px 0; }
+.pmw-factor-bar i { position: absolute; top: -4px; width: 2px; height: 30px; margin-left: -1px; background: var(--ink); }
+.pmw-factor-ends { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 2px 14px; font-size: 0.8125rem; color: var(--details); font-variant-numeric: tabular-nums; }
+.pmw-factor-ends b { color: var(--ink); }
+@container factors (max-width: 560px) {
+  .pmw-factor { grid-template-columns: minmax(0, 1fr); }
+  .pmw-factor-name { grid-row: auto; }
+}
+
+.pmw-mix { display: flex; align-items: flex-start; gap: 36px; }
+.pmw-mix-result { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 26px; }
+.pmw-mix-panel { flex: 0 0 370px; display: flex; flex-direction: column; gap: 20px; padding: 0 20px 20px; border: 1px solid var(--rule); border-radius: 12px; background: var(--panel); }
+/* Stays in sight while the levers scroll under it. */
+.pmw-mix-score { position: sticky; top: -30px; z-index: 2; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 -20px; padding: 16px 20px 12px; border-bottom: 1px solid var(--rule); border-radius: 12px 12px 0 0; background: var(--panel); }
+.pmw-mix-score.pmw-stale { opacity: 1; }
+.pmw-mix-score.pmw-stale strong { opacity: 0.55; }
+.pmw-mix-score strong { font-family: var(--font-display); font-size: 1.375rem; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pmw-mix-score span { font-size: 0.8125rem; color: var(--details); text-align: right; }
+@container main (max-width: 939px) {
+  .pmw-mix { flex-direction: column; align-items: stretch; }
+  .pmw-mix-result { flex: none; }
+  .pmw-mix-panel { flex: none; }
+}
+
+.pmw-range { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: 0 12px; }
+.pmw-range label { font-weight: 600; }
+.pmw-range output { font-family: var(--font-display); font-size: 1.125rem; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+.pmw-range input { grid-column: 1 / -1; width: 100%; height: 44px; margin: 0; accent-color: var(--series-forest); cursor: pointer; touch-action: pan-y; }
+
+.pmw-chips { display: flex; flex-wrap: wrap; gap: 8px; border: 0; }
+.pmw-chips legend { padding: 0 0 8px; }
+.pmw-chip { display: flex; align-items: center; gap: 8px; min-height: 40px; max-width: 100%; padding: 6px 14px; border: 1px solid var(--rule); border-radius: 999px; background: none; color: var(--details); font-size: 0.875rem; font-weight: 600; text-align: left; cursor: pointer; }
+.pmw-chip i { flex: none; width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--details); }
+.pmw-chip[aria-pressed="true"] { border-color: var(--ink); background: var(--panel); color: var(--ink); }
+.pmw-chip[aria-pressed="true"] i { border-color: transparent; }
+
+.pmw-compare { table-layout: fixed; }
+.pmw-compare thead td, .pmw-compare tbody th { width: 34%; }
+.pmw-compare thead th { overflow-wrap: anywhere; }
+.pmw-compare tbody .num { font-weight: 600; }
+.pmw-compare .selected > * { padding-top: 14px; padding-bottom: 14px; }
+.pmw-compare .selected .num { font-family: var(--font-display); font-size: 1.1875rem; }
+
+.pmw-versions { border-bottom: 1px solid var(--rule); }
+.pmw-version { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 20px; padding: 12px 0; border-top: 1px solid var(--rule); }
+.pmw-version .pmw-line-text { flex: 1 1 240px; }
+
+/* ─── Taxes and withdrawals ─── */
+
+.pmw-swings { border-bottom: 1px solid var(--rule); }
+.pmw-swing { display: grid; grid-template-columns: 92px minmax(0, 1fr) 74px; align-items: center; gap: 14px; width: 100%; min-height: 44px; padding: 4px 8px; border: 0; border-top: 1px solid var(--rule); background: none; color: inherit; text-align: left; cursor: pointer; font-variant-numeric: tabular-nums; }
+.pmw-swing:hover { background: var(--panel-subtle); }
+.pmw-swing[aria-pressed="true"] { background: var(--sub); }
+.pmw-swing[aria-pressed="true"] .pmw-swing-label, .pmw-swing-text { font-weight: 600; }
+.pmw-swing-text { text-align: right; }
+.pmw-swing-track { position: relative; height: 16px; }
+.pmw-swing-track span { position: absolute; top: 0; height: 100%; }
+.pmw-swing-track .gain { background: var(--series-forest); border-radius: 0 3px 3px 0; }
+.pmw-swing-track .drop { background: var(--loss); border-radius: 3px 0 0 3px; }
+.pmw-swing-track i { position: absolute; top: -4px; width: 1.5px; height: 24px; background: var(--ink); }
+
+.pmw-callout.pmw-try { flex-flow: column nowrap; align-items: stretch; }
+.pmw-callout.pmw-try > div { flex: none; }
+.pmw-try p { line-height: 1.5; }
+.pmw-sums { max-width: 44rem; }
+.pmw-sums caption { text-align: left; padding-bottom: 6px; }
+.pmw-sums th[scope="row"] { font-weight: 400; }
+.pmw-sums .selected > * { font-weight: 600; }
+
+.pmw-methods { border-bottom: 1px solid var(--rule); container: methods / inline-size; }
+.pmw-method { display: grid; grid-template-columns: minmax(0, 1fr) 92px 104px 92px; align-items: center; gap: 8px 16px; padding: 12px 8px; border-top: 1px solid var(--rule); }
+.pmw-method[data-current] { background: var(--sub); }
+.pmw-method-figure { display: flex; flex-direction: column; font-variant-numeric: tabular-nums; }
+.pmw-method-figure b { font-family: var(--font-display); font-size: 1.1875rem; }
+.pmw-method-figure small { font-size: 0.8125rem; color: var(--details); }
+@container methods (max-width: 640px) {
+  .pmw-method { grid-template-columns: 1fr 1fr auto; }
+  .pmw-method .pmw-line-text { grid-column: 1 / -1; }
+}
+
+/* ─── Estate, reports and help ─── */
+
+.pmw-parts { display: flex; gap: 2px; height: 52px; border-radius: 6px; overflow: hidden; }
+.pmw-parts span { flex: 1 1 0; min-width: 3px; }
+.pmw-parts-list { list-style: none; margin-top: 10px; padding: 0; border-bottom: 1px solid var(--rule); }
+.pmw-parts-list li { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 0; border-top: 1px solid var(--rule); }
+.pmw-parts-list i { flex: none; width: 12px; height: 12px; border-radius: 3px; }
+.pmw-parts-list .pmw-line-text { flex: 1; }
+.pmw-parts-list b { font-family: var(--font-display); font-size: 1.125rem; font-variant-numeric: tabular-nums; }
+
+.pmw-guide { display: flex; flex-direction: column; gap: 22px; max-width: 40rem; }
+.pmw-guide p { margin-top: 6px; font-size: 1.0625rem; line-height: 1.6; }
+.pmw-help-search { max-width: 42rem; min-height: 50px; font-size: 1rem; }
+.pmw-help-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 20px; }
+
+.pmw-report-layout { display: grid; grid-template-columns: minmax(0, 26rem) minmax(0, 46rem); gap: 40px; align-items: start; }
+.pmw-report-choices { display: flex; flex-direction: column; gap: 28px; }
+.pmw-report-more { display: none; margin-top: 10px; }
+.pmw-paper { display: flex; flex-direction: column; gap: 16px; padding: 34px 36px; border: 1px solid var(--rule); background: #fff; color: var(--ink); font-size: 0.875rem; line-height: 1.5; }
+.pmw-paper-head { display: flex; justify-content: space-between; gap: 16px; color: var(--details); }
+.pmw-paper-head span { display: flex; align-items: center; gap: 8px; }
+.pmw-paper-title { font-family: var(--font-display); font-size: 1.625rem; font-weight: 600; line-height: 1.22; letter-spacing: -0.02em; }
+.pmw-paper-rest, .pmw-paper-rest section { display: flex; flex-direction: column; gap: 14px; }
+.pmw-paper-rest { gap: 30px; }
+.pmw-paper .pmw-data { font-size: 0.75rem; }
+.pmw-paper .pmw-data :is(th, td) { padding: 4px 6px; }
+.pmw-paper .pmw-data td { text-align: right; }
+.pmw-paper .pmw-fact-value { font-size: 1.25rem; }
+.pmw-paper ul { padding-left: 18px; }
+.pmw-paper .pmw-source-list { padding: 0; gap: 8px; }
+.pmw-paper footer .pmw-advice { padding-top: 4px; border: 0; font-size: inherit; }
+.pmw-entry > .pmw-advice { width: 100%; max-width: 1200px; margin: auto auto 0; }
+.pmw-paper footer { padding-top: 10px; border-top: 1px solid var(--rule); font-size: 0.75rem; color: var(--details); }
+
+.pmw-idle-cash { margin-bottom: 24px; }
+.pmw-callout {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 18px 20px;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  background: var(--panel);
+}
+
+.pmw-callout > div { flex: 1 1 280px; }
+.pmw-confirm { display: flex; flex-direction: column; gap: 14px; padding: 18px 20px; border: 1px solid var(--rule); border-radius: 12px; background: var(--panel); }
+.pmw-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+
+.pmw-ask { display: flex; flex-direction: column; gap: 12px; padding: 22px; }
+.pmw-ask p { margin-bottom: 6px; line-height: 1.5; }
+
+.pmw-plan-list { border-bottom: 1px solid var(--rule); }
+.pmw-plan { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; min-height: 60px; padding: 12px 0; border: 0; border-top: 1px solid var(--rule); background: none; color: inherit; text-align: left; cursor: pointer; }
+.pmw-plan-open { display: flex; align-items: center; gap: 6px; font-size: 0.8125rem; font-weight: 600; color: var(--series-forest); white-space: nowrap; }
+
+.pmw-explain { display: flex; flex-direction: column; gap: 14px; }
+.pmw-explain p { line-height: 1.5; text-wrap: pretty; }
+.pmw-source-list { list-style: none; display: flex; flex-direction: column; gap: 12px; padding: 0; font-size: 0.8125rem; }
+.pmw-source-list li { display: flex; flex-direction: column; gap: 1px; }
+.pmw-source-list strong { font-weight: 600; }
+.pmw-source-list a, .pmw-advice a, .pmw-small a { color: var(--ink); text-underline-offset: 3px; overflow-wrap: anywhere; }
+.pmw-source-list span { color: var(--details); }
+
+.pmw-more-group { display: flex; flex-direction: column; border-top: 1px solid var(--rule); }
+.pmw-more-group h2 { padding: 12px 0 2px; }
+.pmw-more-group button { display: flex; align-items: center; gap: 14px; min-height: 52px; padding: 0; font-size: 1rem; font-weight: 600; border-bottom: 1px solid var(--rule); }
+.pmw-more-group button span { flex: 1; }
+
+/* ─── Plan ─── */
+
+.pmw-main { container: main / inline-size; }
+
+/* A laptop's window is wide and low: less air above the first chart, and the answer on one line. */
+@media (min-width: 1024px) and (max-height: 820px) {
+  .pmw-page-body { gap: 18px; }
+  .pmw-page-head { gap: 6px; }
+  .pmw-page-head .pmw-answer { max-width: none; font-size: 2rem; }
+  .pmw-callout { padding-top: 10px; padding-bottom: 10px; }
+}
+
+.pmw-plan-layout { display: flex; align-items: flex-start; gap: 40px; max-width: 2300px; margin: 0 auto; }
+.pmw-plan-content { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 20px; }
+.pmw-plan-nav { flex: 0 0 218px; display: flex; flex-direction: column; gap: 2px; }
+.pmw-plan-nav button { display: flex; flex-direction: column; gap: 1px; padding: 9px 12px; border: 0; border-radius: 8px; background: none; color: inherit; text-align: left; cursor: pointer; }
+.pmw-plan-nav button:hover { background: var(--panel-subtle); }
+.pmw-plan-nav button[aria-current="page"] { background: var(--sub); }
+.pmw-plan-nav span { font-weight: 600; }
+.pmw-plan-nav small { font-size: 0.8125rem; color: var(--details); font-variant-numeric: tabular-nums; }
+.pmw-plan-pick { display: none; }
+
+/* Next to an open panel, or on a phone, one field takes the place of the list. */
+@container main (max-width: 859px) {
+  .pmw-plan-nav { display: none; }
+  .pmw-plan-pick { display: flex; max-width: 28rem; }
+}
+
+.pmw-impact { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.pmw-impact strong { font-family: var(--font-display); font-size: 1.125rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* ─── One year's money ─── */
+
+.pmw-step-btns { display: flex; gap: 6px; }
+.pmw-step-btns .pmw-icon-btn { width: 44px; height: 44px; border-color: var(--rule); background: var(--panel); }
+.pmw-money { container: money / inline-size; }
+.pmw-money-svg { display: block; width: 100%; max-width: 1200px; height: auto; margin: 0 auto; }
+.pmw-money-text { fill: var(--details); font-size: 14px; }
+.pmw-money-value { fill: var(--ink); font-weight: 600; }
+.pmw-money-lists { display: none; }
+.pmw-money-list { display: flex; flex-direction: column; gap: 10px; }
+.pmw-money-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px 12px; }
+.pmw-money-row > span:first-child { display: flex; align-items: center; gap: 8px; }
+.pmw-money-row > span:first-child i { flex: none; width: 10px; height: 10px; border-radius: 3px; }
+.pmw-money-row b { font-family: var(--font-display); font-variant-numeric: tabular-nums; }
+.pmw-money-bar { grid-column: 1 / -1; height: 8px; border-radius: 3px; background: var(--sub); overflow: hidden; }
+.pmw-money-bar i { display: block; height: 100%; }
+
+@container money (max-width: 640px) {
+  .pmw-money-svg { display: none; }
+  .pmw-money-lists { display: grid; gap: 22px; }
+}
+
+/* ─── Before the app: welcome, first plan, sign-in ─── */
+
+.pmw-entry {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: calc(24px + var(--safe-top)) calc(60px + var(--safe-right)) calc(40px + var(--safe-bottom)) calc(60px + var(--safe-left));
+  outline: none;
+}
+
+.pmw-entry-top { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; }
+.pmw-entry-top .pmw-link { align-self: center; min-height: 44px; }
+.pmw-entry-brand { display: flex; align-items: center; gap: 11px; font-family: var(--font-display); font-size: 1.1875rem; font-weight: 600; letter-spacing: -0.02em; }
+.pmw-entry-links { display: flex; flex-wrap: wrap; gap: 4px 26px; }
+.pmw-entry-links .pmw-link { min-height: 44px; }
+.pmw-entry-form { flex: 1; width: 100%; max-width: 27rem; margin: 0 auto; padding-top: clamp(20px, 9vh, 110px); }
+.pmw-entry-form .pmw-answer { font-size: 2.125rem; }
+.pmw-entry-form .pmw-btn { min-height: 46px; }
+.pmw-steps { display: flex; flex-direction: column; gap: 8px; padding-left: 20px; line-height: 1.5; }
+
+/* One block of a fixed size near the top, so that a large window gets more margin and not larger parts. */
+.pmw-welcome { display: flex; align-items: center; gap: 64px; max-width: 1200px; width: 100%; margin: clamp(20px, 13vh, 220px) auto 32px; }
+.pmw-welcome-words { flex: 0 1 33rem; display: flex; flex-direction: column; gap: 20px; }
+.pmw-welcome h1 { font-family: var(--font-display); font-size: clamp(2.625rem, 4vw, 3.5rem); font-weight: 600; line-height: 1.14; letter-spacing: -0.03em; text-wrap: balance; }
+.pmw-welcome p { max-width: 26em; font-size: 1.125rem; line-height: 1.5; color: var(--details); }
+.pmw-welcome .pmw-btn { min-height: 48px; padding: 0 22px; font-size: 1rem; }
+.pmw-example { flex: 1 1 0; min-width: 0; margin: 0; }
+.pmw-example-plot { position: relative; height: clamp(220px, 34vh, 320px); border-bottom: 1.5px solid var(--ink); }
+.pmw-example-plot svg { display: block; width: 100%; height: 100%; }
+/* A plain box: Safari on an iPhone draws only the first dot of a dashed border here. */
+.pmw-example-stop { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--details); opacity: 0.5; }
+.pmw-example-dot { position: absolute; width: 13px; height: 13px; margin: -6.5px 0 0 -6px; border: 3px solid var(--series-forest); border-radius: 50%; background: var(--panel); }
+.pmw-example-dot b { position: absolute; right: 14px; bottom: 6px; font-family: var(--font-display); font-size: 1.25rem; font-weight: 600; }
+.pmw-example-ages { position: relative; display: flex; justify-content: space-between; padding-top: 8px; font-size: 0.9375rem; color: var(--details); }
+.pmw-example-ages span { display: flex; flex-direction: column; }
+.pmw-example-ages span:nth-child(2) { position: absolute; transform: translateX(-50%); align-items: center; }
+.pmw-example-ages span:last-child { align-items: flex-end; }
+.pmw-example-ages b { font-weight: 600; color: var(--ink); }
+.pmw-example figcaption { max-width: 40em; margin-top: 12px; font-size: 0.875rem; line-height: 1.45; color: var(--details); }
+
+@media (min-width: 1800px) {
+  .pmw-welcome { max-width: 1360px; }
+  .pmw-welcome-words { flex-basis: 39rem; }
+  .pmw-welcome h1 { font-size: 4rem; }
+  .pmw-example-plot { height: clamp(220px, 34vh, 380px); }
+}
+
+.pmw-start { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 30rem); gap: 72px; align-items: start; width: 100%; max-width: 1500px; margin: 0 auto; padding-top: clamp(12px, 5vh, 60px); }
+.pmw-sentences p { padding: 12px 0; border-bottom: 1px solid var(--rule); font-family: var(--font-display); font-size: 1.75rem; font-weight: 500; line-height: 1.6; letter-spacing: -0.01em; }
+.pmw-blank { white-space: nowrap; font-weight: 600; }
+
+.pmw-blank-input, .pmw-blank-select {
+  border: 0;
+  border-bottom: 2px solid var(--ink);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  letter-spacing: inherit;
+}
+
+.pmw-blank-input { width: calc(var(--chars) * 0.62em + 0.2em); padding: 0; text-align: center; }
+.pmw-blank-select { max-width: 100%; padding: 0 0.1em; cursor: pointer; }
+.pmw-start-answer { display: flex; flex-direction: column; gap: 14px; padding: 24px; border: 1px solid var(--rule); border-radius: 14px; background: var(--panel); }
+.pmw-start-answer h2 { min-height: 2.4em; font-family: var(--font-display); font-size: 1.75rem; font-weight: 600; line-height: 1.2; letter-spacing: -0.02em; }
+.pmw-start-answer .pmw-btn { min-height: 48px; }
+
+@media (max-width: 1023px) {
+  .pmw-entry { padding: calc(12px + var(--safe-top)) calc(20px + var(--safe-right)) calc(28px + var(--safe-bottom)) calc(20px + var(--safe-left)); }
+  .pmw-entry-form { padding-top: 24px; }
+  .pmw-welcome { flex-direction: column; align-items: stretch; gap: 30px; margin-top: 20px; }
+  .pmw-welcome-words { flex: none; gap: 18px; }
+  .pmw-example { flex: none; width: 100%; max-width: 44rem; padding: 0 0 20px; }
+  .pmw-example-plot { height: 170px; }
+  .pmw-start { grid-template-columns: minmax(0, 1fr); gap: 26px; padding-top: 16px; }
+}
+
+@media (max-width: 680px) {
+  .pmw-welcome .pmw-actions { flex-direction: column; }
+  .pmw-sentences p { padding: 9px 0; font-size: 1.3125rem; line-height: 1.75; }
+  .pmw-entry-form .pmw-answer { font-size: 1.8125rem; }
+}
+
+/* ─── Charts ─── */
+
+.pmw-chart { display: flex; flex-direction: column; gap: 12px; margin: 0; min-width: 0; }
+.pmw-chart-stage { position: relative; width: 100%; border-radius: 8px; }
+.pmw-chart-svg { display: block; width: 100%; height: 100%; }
+.pmw-chart-grid { stroke: var(--rule); stroke-width: 1; }
+.pmw-chart-tick { fill: var(--details); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.pmw-chart-pick { fill: var(--sub); }
+.pmw-chart-cross { stroke: var(--ink); stroke-width: 1; stroke-dasharray: 3 4; }
+.pmw-chart-dot { stroke: var(--ground); stroke-width: 2; }
+/* A sideways drag reads the chart, an up or down drag still scrolls the page. */
+.pmw-chart-hit { cursor: crosshair; touch-action: pan-y; }
+.pmw-life-line { stroke: var(--ink); stroke-width: 1.5; }
+.pmw-life-dot { fill: var(--ink); }
+.pmw-life-text { fill: var(--ink); font-size: 12.5px; font-weight: 600; }
+
+.pmw-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 0.8125rem; color: var(--details); }
+.pmw-legend span { display: inline-flex; align-items: center; gap: 7px; }
+.pmw-legend i { display: block; width: 12px; height: 12px; border-radius: 3px; }
+.pmw-legend i[data-kind="line"] { width: 18px; height: 3px; border-radius: 2px; }
+
+.pmw-chart-tip {
+  position: absolute;
+  z-index: 5;
+  top: 14px;
+  min-width: 190px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: var(--panel);
+  box-shadow: 0 10px 28px -14px rgba(23, 21, 17, 0.45);
+  font-size: 0.8125rem;
+  pointer-events: none;
+}
+
+.pmw-chart-tip span { display: flex; align-items: center; gap: 7px; color: var(--details); }
+.pmw-chart-tip b { margin-left: auto; padding-left: 14px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.pmw-chart-tip i, .pmw-readout i { flex: none; display: inline-block; width: 9px; height: 9px; border-radius: 2px; }
+
+.pmw-readout { display: none; }
+.pmw-stale { opacity: 0.55; transition: opacity 200ms ease 200ms; }
+.pmw-chart-wait { height: 380px; display: grid; place-items: center; border: 1px dashed var(--rule); border-radius: 12px; color: var(--details); }
+
+/* ─── Tables ─── */
+
+.pmw-data { width: 100%; border-collapse: collapse; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+.pmw-data th, .pmw-data td { padding: 10px 12px; border-bottom: 1px solid var(--rule); text-align: left; font-weight: 400; }
+.pmw-data thead th { position: sticky; top: -30px; z-index: 1; background: var(--ground); color: var(--details); font-size: 0.8125rem; font-weight: 600; vertical-align: bottom; }
+.pmw-data tbody th { font-weight: 600; }
+.pmw-data th:first-child, .pmw-data td:first-child { padding-left: 0; }
+.pmw-data th:last-child, .pmw-data td:last-child { padding-right: 0; }
+.pmw-data .num { text-align: right; }
+.pmw-data [data-clickable] { cursor: pointer; }
+.pmw-data [data-clickable]:hover { background: var(--panel-subtle); }
+.pmw-data .selected { background: var(--sub); }
+.pmw-cell-btn { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline var(--details); text-underline-offset: 4px; cursor: pointer; }
+
+/* ─── Wide screens ─── */
+
+/* A big window gets bigger type, taller charts (TimeChart does that itself) and a wider notes column. */
+@media (min-width: 1700px) {
+  :root { --side-width: 250px; --inspector-width: 430px; }
+  html { font-size: 17px; }
+  .pmw-main { padding-left: 44px; padding-right: calc(44px + var(--safe-right)); }
+  .pmw-page { gap: 52px; }
+  .pmw-page-aside { flex-basis: 360px; padding-left: 34px; }
+  .pmw-answer { max-width: 30em; }
+  .pmw-chart-tick, .pmw-life-text { font-size: 14px; }
+}
+
+@media (min-width: 2300px) {
+  html { font-size: 18px; }
+  .pmw-page-aside { flex-basis: 440px; }
+}
+
+/* ─── Phone ─── */
+
+.pmw-phone-top, .pmw-phone-nav { display: none; }
+
+@media (max-width: 1179px) {
+  .pmw-page { flex-direction: column; }
+  .pmw-page-body { width: 100%; flex: none; }
+  .pmw-page-aside { flex: none; width: 100%; padding: 26px 0 0; border: 0; }
+}
+
+@media (max-width: 1023px) {
+  .pmw-side, .pmw-top { display: none; }
+
+  .pmw-phone-top {
+    flex: none;
+    height: calc(56px + var(--safe-top));
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: var(--safe-top) calc(12px + var(--safe-right)) 0 calc(16px + var(--safe-left));
+    border-bottom: 1px solid var(--rule);
+    background: var(--ground);
+  }
+
+  .pmw-phone-top .pmw-phone-plan, .pmw-phone-top .pmw-phone-back { display: flex; align-items: center; gap: 9px; min-width: 0; min-height: 44px; padding: 0; font-weight: 600; }
+  .pmw-phone-plan { font-family: var(--font-display); font-size: 1.0625rem; }
+  .pmw-phone-plan span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pmw-phone-top .pmw-phone-back { gap: 2px; margin-left: -8px; }
+  .pmw-phone-tools { flex: none; display: flex; align-items: center; gap: 2px; }
+  .pmw-phone-top .pmw-icon-btn { width: 44px; height: 44px; display: grid; place-items: center; }
+  .pmw-phone-top .pmw-avatar { width: 44px; height: 44px; text-align: center; background: var(--ink); color: var(--ground); border: 5px solid var(--ground); }
+  .pmw-phone-top .pmw-btn { min-height: 40px; padding: 0 14px; border: 1px solid var(--rule); background: var(--panel); }
+
+  .pmw-main { padding: 20px calc(16px + var(--safe-right)) calc(120px + var(--safe-bottom)) calc(16px + var(--safe-left)); }
+
+  /* A pill of glass that floats over the page. .pmw-main reaches the bottom of the screen and scrolls behind it.
+     It is fixed, so no parent may get a transform, filter or backdrop-filter; opacity or a mask there stops the blur. */
+  .pmw-phone-nav {
+    --glass: 74%;
+    --edge: rgba(255, 255, 255, 0.75);
+    --line: color-mix(in srgb, var(--ink) 16%, transparent);
+    --shade: rgba(29, 27, 22, 0.18);
+    --pad: 5px;
+    position: fixed;
+    z-index: 20;
+    left: calc(14px + var(--safe-left));
+    right: calc(14px + var(--safe-right));
+    bottom: var(--menu-gap);
+    display: flex;
+    max-width: 480px;
+    height: var(--menu-bar);
+    margin: 0 auto;
+    padding: var(--pad);
+    border-radius: calc(var(--menu-bar) / 2);
+    background: color-mix(in srgb, var(--panel) 95%, transparent);
+    box-shadow: inset 0 0 0 1px var(--edge), 0 0 0 0.5px var(--line), 0 10px 30px var(--shade);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  [data-theme$="_dark"] .pmw-phone-nav { --glass: 84%; --edge: rgba(255, 255, 255, 0.12); --line: rgba(0, 0, 0, 0.5); --shade: rgba(0, 0, 0, 0.45); }
+
+  /* One highlight for all tabs. It is as wide as a tab, so --at alone moves it. */
+  .pmw-phone-glide {
+    position: absolute;
+    left: var(--pad);
+    top: var(--pad);
+    bottom: var(--pad);
+    width: calc((100% - 2 * var(--pad)) / 5);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--series-forest) 13%, transparent);
+    transform: translateX(calc(var(--at) * 100%));
+    transition: transform 0.38s cubic-bezier(0.3, 1, 0.4, 1);
+    pointer-events: none;
+  }
+
+  .pmw-phone-nav a {
+    position: relative;
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    border-radius: 999px;
+    color: var(--ink);
+    font-size: clamp(10.5px, 3.1vw, 12px);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    line-height: 1.25;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: color 0.25s;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  .pmw-phone-nav a[aria-current="page"] { color: var(--menu-accent); font-weight: 700; }
+  .pmw-phone-icon { position: relative; flex: none; width: 24px; height: 24px; }
+  .pmw-phone-icon .pmw-icon { position: absolute; inset: 0; stroke-width: 1.8; transition: opacity 0.25s; }
+  .pmw-phone-icon .pmw-icon[data-filled] { stroke-width: 1.4; opacity: 0; }
+  .pmw-phone-nav a[aria-current="page"] .pmw-icon { opacity: 0; }
+  .pmw-phone-nav a[aria-current="page"] .pmw-icon[data-filled] { opacity: 1; }
+
+  .pmw-data thead th { top: -20px; }
+  .pmw-mix-score { top: -20px; }
+  .pmw-chip { min-height: 44px; }
+
+  /* Room for a finger. */
+  .pmw-link, .pmw-cell-btn { min-height: 44px; }
+  .pmw-cell-btn { min-width: 44px; margin: -12px 0; text-align: left; }
+  .pmw-explained { position: relative; }
+  .pmw-explained::after { content: ""; position: absolute; inset: -12px -6px; }
+}
+
+/* A phone on its side has little height, so the bars give some back. */
+@media (max-width: 1023px) and (max-height: 480px) {
+  :root { --menu-bar: 50px; }
+  .pmw-phone-top { height: calc(46px + var(--safe-top)); }
+  .pmw-phone-nav a { flex-direction: row; gap: 6px; }
+  .pmw-main { padding-bottom: calc(84px + var(--safe-bottom)); }
+}
+
+/* The glass itself. Browsers without blur get the nearly solid bar above, and people who asked for less
+   transparency or more contrast a solid one. */
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  @media (max-width: 1023px) {
+    .pmw-phone-nav {
+      background: color-mix(in srgb, var(--panel) var(--glass), transparent);
+      -webkit-backdrop-filter: blur(18px) saturate(1.7);
+      backdrop-filter: blur(18px) saturate(1.7);
+    }
+  }
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .pmw-phone-nav {
+    background: var(--panel);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@media (max-width: 680px) {
+  .pmw-page-body { gap: 22px; }
+  .pmw-answer { font-size: 1.8125rem; }
+  .pmw-lead { font-size: 0.9375rem; }
+
+  .pmw-tabs { display: grid; grid-template-columns: repeat(var(--tabs), minmax(0, 1fr)); gap: 0; }
+  .pmw-tab { padding: 13px 0; font-size: 0.875rem; text-align: center; }
+  .pmw-tab-full { display: none; }
+  .pmw-tab-short { display: inline; }
+
+  .pmw-facts, .pmw-facts[data-count] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pmw-fact { padding: 14px 12px 14px 14px; }
+  .pmw-fact:nth-child(odd) { padding-left: 0; border-left: 0; }
+  .pmw-fact:nth-child(n + 3) { border-top: 1px solid var(--rule); }
+  .pmw-fact:nth-child(odd):last-child { grid-column: 1 / -1; }
+  .pmw-fact-value { font-size: 1.4375rem; }
+
+  .pmw-lever { grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding: 10px 0; }
+  .pmw-lever-bar { display: none; }
+
+
+  .pmw-data { font-size: 0.8125rem; }
+  .pmw-data .wide { display: none; }
+  .pmw-data th, .pmw-data td { padding: 12px 6px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation-duration: 0.001ms !important; }
+}
+
+/* A finger covers the year it points at, so touch screens of any size read the chart above it. */
+@media (max-width: 1023px), (pointer: coarse) {
+  .pmw-readout {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 9px 13px;
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+    background: var(--panel);
+    font-size: 0.8125rem;
+  }
+
+  .pmw-readout-head { display: flex; align-items: center; justify-content: space-between; min-height: 28px; font-size: 0.875rem; }
+  .pmw-readout-head .pmw-link { min-height: 44px; padding: 0 0 0 12px; align-self: center; }
+  .pmw-readout-rows > span { display: inline-flex; align-items: center; gap: 5px; }
+  .pmw-readout-rows { display: flex; flex-wrap: wrap; gap: 2px 14px; min-height: 2.9em; color: var(--details); }
+  .pmw-readout-rows b { font-family: var(--font-display); font-size: 0.9375rem; color: var(--ink); }
+  .pmw-chart-tip { display: none; }
+}
+
+@media (max-width: 1240px) {
+  .pmw-report-layout { grid-template-columns: minmax(0, 1fr); }
+  .pmw-report-choices { max-width: 44rem; }
+}
+
+@media (max-width: 680px) {
+  .pmw-paper { padding: 20px 16px; }
+  .pmw-paper-rest { display: none; }
+  .pmw-report-more { display: block; }
+  .pmw-input-name { width: 100%; }
+}
+
+/* ─── Paper ─── */
+
+/* Any page prints without the menu. A report prints alone, with every part, in light colours. */
+@media print {
+  @page { margin: 15mm; }
+  html, body { height: auto; min-height: 0; overflow: visible; background: #fff; }
+  body, #root, .pmw-shell, .pmw-column, .pmw-main { position: static; display: block; height: auto; overflow: visible; padding: 0; background: #fff; }
+  .pmw-side, .pmw-top, .pmw-phone-top, .pmw-phone-nav, .pmw-toasts, .pmw-inspector, .pmw-skip { display: none; }
+  .pmw-page:has(.pmw-paper) .pmw-page-head, .pmw-report-choices, .pmw-report-more { display: none; }
+  .pmw-page, .pmw-page-body, .pmw-report-layout { display: block; max-width: none; }
+  .pmw-paper { padding: 0; border: 0; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .pmw-paper, .pmw-paper-rest, .pmw-paper-rest section { display: block; }
+  .pmw-paper > *, .pmw-paper-rest section > * { margin-bottom: 14px; }
+  .pmw-paper-rest section { margin-top: 28px; }
+  .pmw-paper-rest section:first-child { break-before: page; margin-top: 0; }
+  .pmw-paper-rest section:not(:first-child) { break-inside: avoid; }
+  .pmw-paper .pmw-h2 { break-after: avoid; }
+  .pmw-paper .pmw-chart-svg { width: 100%; height: auto; }
+  .pmw-paper .pmw-readout, .pmw-paper .pmw-chart-tip { display: none; }
+  .pmw-paper .pmw-facts[data-count] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .pmw-paper thead { display: table-header-group; }
+  .pmw-paper tr, .pmw-paper figure, .pmw-paper .pmw-facts, .pmw-paper .pmw-source-list li { break-inside: avoid; }
+}

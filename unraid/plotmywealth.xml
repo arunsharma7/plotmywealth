@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<Container version="2">
+  <Name>plotmywealth</Name>
+  <Repository>ghcr.io/arunsharma7/plotmywealth:latest</Repository>
+  <Registry>https://github.com/arunsharma7/plotmywealth/pkgs/container/plotmywealth</Registry>
+  <Network>bridge</Network>
+  <Shell>sh</Shell>
+  <Privileged>false</Privileged>
+  <Project>https://github.com/arunsharma7/plotmywealth</Project>
+  <Support>https://github.com/arunsharma7/plotmywealth/issues</Support>
+  <Overview>Self-hosted personal finance and retirement projection workbench. Accounts, saved plans and the PocketBase backend are included in this one container.</Overview>
+  <Category>Productivity: Tools:</Category>
+  <WebUI>http://[IP]:[PORT:8080]/</WebUI>
+  <Icon>https://raw.githubusercontent.com/arunsharma7/plotmywealth/main/unraid/logo.png</Icon>
+  <Config Name="Web port" Target="8080" Default="8095" Mode="tcp" Description="Port for the app and the admin dashboard" Type="Port" Display="always" Required="true" Mask="false">8095</Config>
+  <Config Name="Data" Target="/data" Default="/mnt/user/appdata/plotmywealth" Mode="rw" Description="Accounts, plans and backups" Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/plotmywealth</Config>
+  <Config Name="Admin email" Target="PB_ADMIN_EMAIL" Default="" Mode="" Description="Optional. Admin login for the dashboard at /_/, created on first start. The app itself does not need it." Type="Variable" Display="always" Required="false" Mask="false"></Config>
+  <Config Name="Admin password" Target="PB_ADMIN_PASSWORD" Default="" Mode="" Description="Optional. At least 8 characters. Ignored once an admin exists." Type="Variable" Display="always" Required="false" Mask="true"></Config>
+  <Config Name="PUID" Target="PUID" Default="99" Mode="" Description="User that owns the data files" Type="Variable" Display="advanced" Required="false" Mask="false">99</Config>
+  <Config Name="PGID" Target="PGID" Default="100" Mode="" Description="Group that owns the data files" Type="Variable" Display="advanced" Required="false" Mask="false">100</Config>
+</Container>

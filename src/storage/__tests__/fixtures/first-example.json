@@ -1,0 +1,176 @@
+{
+  "settings": {
+    "name": "My Plan",
+    "currentYear": 2026,
+    "currentAge": 35,
+    "retirementAge": 60,
+    "maxAge": 95,
+    "inflationRate": 0.03,
+    "investmentReturnMode": "fixed",
+    "expectedReturn": 0.07,
+    "stockAllocation": 0.8,
+    "bondAllocation": 0.2,
+    "withdrawalStrategy": "fixedPercent",
+    "withdrawalRate": 0.04,
+    "retirementSpending": 60000,
+    "monteCarloRuns": 1000,
+    "filingStatus": "marriedFilingJointly",
+    "socialSecurityStartAge": 67,
+    "socialSecurityAmount": 30000
+  },
+  "accounts": [
+    {
+      "id": "401k",
+      "accountType": "401k",
+      "accountName": "401(k)",
+      "owner": "me",
+      "startingBalance": 150000,
+      "costBasis": 100000,
+      "growthRateMode": "planDefault",
+      "bondAllocationMode": "planDefault",
+      "allowWithdrawals": "afterQualifiedAge",
+      "qualifiedWithdrawalAge": 59.5,
+      "displayAsLiquid": "whenWithdrawalsAllowed",
+      "earlyWithdrawalPenaltyEnabled": true,
+      "earlyWithdrawalPenaltyRate": 10,
+      "isRoth": false,
+      "allowRothConversion": true,
+      "seppEnabled": false,
+      "rmdType": "own"
+    },
+    {
+      "id": "rothira",
+      "accountType": "RothIRA",
+      "accountName": "Roth IRA",
+      "owner": "me",
+      "startingBalance": 40000,
+      "costBasis": 40000,
+      "growthRateMode": "planDefault",
+      "bondAllocationMode": "planDefault",
+      "allowWithdrawals": "always",
+      "displayAsLiquid": "always",
+      "earlyWithdrawalPenaltyEnabled": false,
+      "isRoth": true,
+      "allowRothConversion": true,
+      "seppEnabled": false,
+      "rmdType": "none"
+    },
+    {
+      "id": "ira",
+      "accountType": "IRA",
+      "accountName": "Traditional IRA",
+      "owner": "me",
+      "startingBalance": 30000,
+      "costBasis": 25000,
+      "growthRateMode": "planDefault",
+      "bondAllocationMode": "planDefault",
+      "allowWithdrawals": "afterQualifiedAge",
+      "qualifiedWithdrawalAge": 59.5,
+      "displayAsLiquid": "whenWithdrawalsAllowed",
+      "earlyWithdrawalPenaltyEnabled": true,
+      "earlyWithdrawalPenaltyRate": 10,
+      "isRoth": false,
+      "allowRothConversion": true,
+      "seppEnabled": false,
+      "rmdType": "own"
+    }
+  ],
+  "income": [
+    {
+      "id": "salary",
+      "incomeType": "salary",
+      "name": "Salary",
+      "owner": "me",
+      "startYear": 2026,
+      "endYear": 2051,
+      "amount": 120000,
+      "currencyMode": "todaysCurrency",
+      "changeMode": "fixedGrowth",
+      "changeRate": 0.03,
+      "isTaxable": true,
+      "employerMatchPercent": 50,
+      "employerMatchLimit": 6,
+      "employerMatchCap": 7500
+    }
+  ],
+  "expenses": [
+    {
+      "id": "housing",
+      "name": "Housing",
+      "category": "housing",
+      "amount": 24000,
+      "currencyMode": "todaysCurrency",
+      "startYear": 2026,
+      "changeMode": "none",
+      "isEssential": true
+    },
+    {
+      "id": "food",
+      "name": "Food",
+      "category": "food",
+      "amount": 9600,
+      "currencyMode": "todaysCurrency",
+      "startYear": 2026,
+      "changeMode": "none",
+      "isEssential": true
+    },
+    {
+      "id": "healthcare",
+      "name": "Healthcare",
+      "category": "healthcare",
+      "amount": 6000,
+      "currencyMode": "todaysCurrency",
+      "startYear": 2026,
+      "changeMode": "none",
+      "isEssential": true
+    },
+    {
+      "id": "transportation",
+      "name": "Transportation",
+      "category": "transportation",
+      "amount": 7200,
+      "currencyMode": "todaysCurrency",
+      "startYear": 2026,
+      "changeMode": "none",
+      "isEssential": true
+    },
+    {
+      "id": "discretionary",
+      "name": "Discretionary",
+      "category": "discretionary",
+      "amount": 12000,
+      "currencyMode": "todaysCurrency",
+      "startYear": 2026,
+      "changeMode": "none",
+      "isEssential": false
+    }
+  ],
+  "liabilities": [],
+  "realAssets": [],
+  "cashFlowPriorities": [
+    {
+      "id": "cfp-401k",
+      "name": "Max 401k",
+      "priority": 1,
+      "action": "saveToAccount",
+      "targetAccountId": "401k",
+      "contributionType": "percentOfEarningsUpToLimit",
+      "contributionAmount": 23,
+      "startYear": 2026,
+      "contributionsAreFixed": true,
+      "reduceEmployerContributionIfShort": false
+    },
+    {
+      "id": "cfp-roth",
+      "name": "Roth IRA",
+      "priority": 2,
+      "action": "saveToAccount",
+      "targetAccountId": "rothira",
+      "contributionType": "amountInTodaysCurrency",
+      "contributionAmount": 7000,
+      "startYear": 2026,
+      "contributionsAreFixed": true,
+      "reduceEmployerContributionIfShort": false
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+.git
+.github
+node_modules
+dist
+dist-public
+data
+pb_data
+docs
+unraid
+*.md
+.env*
+*.local
+*.log

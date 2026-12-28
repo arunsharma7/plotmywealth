@@ -1,0 +1,17 @@
+services:
+  plotmywealth:
+    image: ghcr.io/arunsharma7/plotmywealth:latest
+    build: .
+    container_name: plotmywealth
+    ports:
+      - "8095:8080"
+    volumes:
+      - ./data:/data
+    environment:
+      # Owner of the files in ./data
+      - PUID=${PUID:-1000}
+      - PGID=${PGID:-1000}
+      # Optional: admin login for the dashboard at /_/. Set both in .env (see .env.example).
+      - PB_ADMIN_EMAIL=${PB_ADMIN_EMAIL:-}
+      - PB_ADMIN_PASSWORD=${PB_ADMIN_PASSWORD:-}
+    restart: unless-stopped

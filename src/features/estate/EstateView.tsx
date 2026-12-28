@@ -1,0 +1,206 @@
+import { useMemo, useState } from "react";
+import {
+  applyChanges, estateOf, HEIR_TAX_RATE, isAlone, RULES_2027, successOf, taxOwedAtEnd, WASHINGTON_ESTATE, type SimulationResult,
+} from "../../engine";
+import { useSimulations } from "../../engine/useSimulationWorker";
+import type { PlanChanges, PlanData, PlanSettings, YearlySnapshot } from "../../types";
+import { formatCompactCurrency, formatFullCurrency, roundCurrency } from "../../ui/charts";
+import { Button, Facts, Lines, Mark, NumberInput, Page, Section, SettingRow, Sources } from "../../ui/components";
+import { SourceList } from "../explain/SourceList";
+import { outOf100 } from "../home/phrases";
+import { ACCOUNT_LABELS } from "../plan/labels";
+import { OwedNote } from "../taxes/AfterTaxNote";
+import { estateParts } from "./parts";
+
+export interface EstateViewProps {
+  plan: PlanData;
+  /** In today's dollars. */
+  snapshots: YearlySnapshot[];
+  simulation: SimulationResult;
+  onSettings: (next: PlanSettings) => void;
+  onPlan: (next: PlanData) => void;
+  onVersion: (changes: PlanChanges) => void;
+}
+
+const DEFAULT_SHARE = 0.75;
+
+const SOURCES = [
+  ...RULES_2027.sources.slice(0, 1),
+  { topic: "Estate tax rate, and passing on what is unused", title: "IRS instructions for Form 706", url: "https://www.irs.gov/instructions/i706", readOn: "2026-12-26" },
+  { topic: "Value of things that are inherited", title: "IRS answers on gifts and inheritances", url: "https://www.irs.gov/faqs/interest-dividends-other-types-of-income/gifts-inheritances/gifts-inheritances", readOn: "2026-12-26" },
+  { topic: "Time that heirs have for retirement accounts", title: "IRS, Retirement topics: Beneficiary", url: "https://www.irs.gov/retirement-plans/plan-participant-employee/retirement-topics-beneficiary", readOn: "2026-12-26" },
+  { topic: "Social Security for a surviving spouse", title: "Social Security Administration, Survivors Benefits", url: "https://www.ssa.gov/pubs/EN-05-10084.pdf", readOn: "2026-12-26" },
+  WASHINGTON_ESTATE.source,
+];
+
+export function EstateView({ plan, snapshots, simulation, onSettings, onPlan, onVersion }: EstateViewProps) {
+  const { settings } = plan;
+  const last = snapshots[snapshots.length - 1];
+  const estate = useMemo(() => estateOf(plan, last), [plan, last]);
+  const owed = useMemo(() => taxOwedAtEnd(plan), [plan]);
+  const parts = estateParts(estate);
+  const stateUnknown = settings.estate?.state === undefined;
+  // One Social Security amount stands for both people, so what is left after a death is a guess.
+  const oneBenefit = settings.socialSecurityAmount !== undefined && settings.socialSecurityAmount > 0 && !plan.income.some((item) => item.incomeType === "socialSecurity");
+  const partsTotal = parts.reduce((sum, part) => sum + part.value, 0);
+  const couple = settings.partnerAge !== undefined || settings.filingStatus === "marriedFilingJointly";
+  const lowQuarter = simulation.years.at(-1)?.p25;
+
+  // Living on without a partner
+  const from = Math.min(settings.maxAge, Math.max(settings.currentAge, settings.retirementAge ?? 65, 70));
+  const [alone, setAlone] = useState({ age: from, spendingShare: DEFAULT_SHARE });
+  const test = useMemo(() => (couple && !settings.alone ? [applyChanges(plan, { alone })] : []), [alone, couple, plan, settings.alone]);
+  const { results, isRunning } = useSimulations(test);
+  const now = successOf(simulation);
+  const then = results[0] ? successOf(results[0]) : null;
+
+  const patchEstate = (updates: NonNullable<PlanSettings["estate"]>) => onSettings({ ...settings, estate: { ...settings.estate, ...updates } });
+  const name = (kind: "accounts" | "realAssets", id: string, goesTo: string) => {
+    const value = goesTo === "" ? undefined : goesTo;
+    onPlan(kind === "accounts"
+      ? { ...plan, accounts: plan.accounts.map((item) => (item.id === id ? { ...item, goesTo: value } : item)) }
+      : { ...plan, realAssets: plan.realAssets.map((item) => (item.id === id ? { ...item, goesTo: value } : item)) });
+  };
+  const belongings = [
+    ...plan.accounts.map((item) => ({ kind: "accounts" as const, id: item.id, title: item.accountName, meta: ACCOUNT_LABELS[item.accountType], goesTo: item.goesTo })),
+    ...plan.realAssets.map((item) => ({ kind: "realAssets" as const, id: item.id, title: item.name, meta: "Something you own", goesTo: item.goesTo })),
+  ];
+  const unnamed = belongings.filter((item) => !item.goesTo?.trim()).length;
+
+  return (
+    <Page
+      advice
+      title={estate.total > 500
+        ? <>About <Mark>{formatCompactCurrency(estate.total)}</Mark> is left at {settings.maxAge}</>
+        : <>Nothing is left at {settings.maxAge} with average returns</>}
+      lead={(
+        <>
+          {estate.total > 500 && `After the taxes below${stateUnknown ? ", but before any state estate tax," : ""} it is worth about ${roundCurrency(estate.worth)} to the people who inherit. `}
+          {lowQuarter !== undefined && `In 1 of 4 futures, ${lowQuarter < 500 ? "no savings are left" : `savings end at ${formatCompactCurrency(lowQuarter)} or less`}. `}
+          All in today's dollars.
+        </>
+      )}
+      aside={(
+        <section className="pmw-notes">
+          <h2 className="pmw-h2">Good to know</h2>
+          <div className="pmw-note"><h3>Forms beat wills</h3><p>A 401(k), an IRA and most life insurance go to the person named on their form, whatever a will says. Check the names after a marriage, a divorce or a birth.</p></div>
+          <div className="pmw-note"><h3>Ten years to take it out</h3><p>Most people who inherit a 401(k), an IRA or a Roth have to empty it by the end of the tenth year after. A spouse, a minor child and some others have more time.</p></div>
+          <div className="pmw-note"><h3>Not legal advice</h3><p>This page is a planning picture. A will, a trust or a transfer needs a lawyer in your state.</p></div>
+        </section>
+      )}
+    >
+      {partsTotal > 0 && (
+        <div>
+          <div className="pmw-parts" role="img" aria-label={parts.map((part) => `${part.label} ${formatCompactCurrency(part.value)}`).join(", ")}>
+            {parts.map((part) => <span key={part.id} style={{ flexGrow: part.value, background: part.color }} />)}
+          </div>
+          <ul className="pmw-parts-list">
+            {parts.map((part) => (
+              <li key={part.id}>
+                <i style={{ background: part.color }} />
+                <span className="pmw-line-text"><span className="pmw-line-title">{part.label}</span><span className="pmw-line-meta">{part.note}</span></span>
+                <b>{formatCompactCurrency(part.value)}</b>
+              </li>
+            ))}
+            {estate.debts > 500 && (
+              <li><i /><span className="pmw-line-text"><span className="pmw-line-title">Less debts</span></span><b>−{formatCompactCurrency(estate.debts)}</b></li>
+            )}
+          </ul>
+        </div>
+      )}
+
+      <Facts items={[
+        {
+          label: "Federal estate tax", value: formatCompactCurrency(estate.federalTax),
+          note: `Starts above ${formatCompactCurrency(estate.federalLimit)}`,
+        },
+        estate.stateLimit === null
+          ? { label: "State estate tax", value: stateUnknown ? "Not counted" : "$0", note: stateUnknown ? "Pick your state below" : "Your state has none, you said" }
+          : {
+            label: "Washington estate tax", value: formatCompactCurrency(estate.stateTax),
+            note: `Starts above ${formatCompactCurrency(estate.stateLimit)} by then`,
+          },
+        { label: "Income tax for heirs", value: formatCompactCurrency(estate.heirTax), note: `${Math.round(estate.heirRate * 100)}% on the 401(k) and IRA` },
+        { label: "You can give each year", value: formatFullCurrency(RULES_2027.estate.yearlyGift), note: `to each person${couple ? ", from each of you" : ""}` },
+      ]} />
+
+      <div>
+        <SettingRow title="State estate tax" note="Some states tax what you leave, from much lower amounts than the federal tax. A few tax the people who inherit. The app only works out Washington's">
+          <select
+            className="pmw-input" aria-label="State estate tax" value={settings.estate?.state ?? ""}
+            onChange={(event) => patchEstate({ state: event.target.value === "WA" || event.target.value === "none" ? event.target.value : undefined })}
+          >
+            <option value="">Not counted</option>
+            <option value="WA">Washington</option>
+            <option value="none">My state has none</option>
+          </select>
+        </SettingRow>
+      </div>
+      {settings.abroad && <p>You plan to live abroad. Another country may tax what you leave too, and that isn't counted.</p>}
+
+      {estate.total > 500 && <p className="pmw-small"><OwedNote owed={owed} age={settings.maxAge} /> Heirs usually owe nothing on that growth.</p>}
+
+      <Section title="Who gets what" meta={unnamed === 0 ? "Everything has a name" : `${unnamed} without a name`}>
+        <div>
+          {belongings.map((item) => (
+            <SettingRow key={`${item.kind}-${item.id}`} title={item.title} note={item.meta}>
+              <input
+                className="pmw-input pmw-input-name" type="text" maxLength={80} placeholder="Not named yet" aria-label={`Who gets ${item.title}`}
+                value={item.goesTo ?? ""} onChange={(event) => name(item.kind, item.id, event.target.value)}
+              />
+            </SettingRow>
+          ))}
+          {belongings.length === 0 && <p className="pmw-small">Add accounts or things you own to the plan first.</p>}
+        </div>
+        <p className="pmw-small">These are notes for you. They don't change any account, so also check the forms at your bank and at work.</p>
+      </Section>
+
+      {couple && (
+        <Section title="If you live on without your partner" meta="The plan follows your age">
+          {settings.alone
+            ? (
+              <div className="pmw-actions">
+                <p>Your plan already has you live on alone from {settings.alone.age}.</p>
+                <Button onClick={() => onSettings({ ...settings, alone: undefined })}>Take it out of my plan</Button>
+              </div>
+            )
+            : (
+              <>
+                <p>One Social Security payment stops, their other income ends, and you move to the smaller single tax brackets.</p>
+                {oneBenefit && <p className="pmw-small">Your plan has one Social Security amount for both of you, so we keep two thirds of it. That fits one person who worked and a partner on half as much. If you both earned about the same, it would be half. Add each amount under Income for the real one.</p>}
+                <div>
+                  <SettingRow title="From age">
+                    <NumberInput min={settings.currentAge} max={settings.maxAge} value={alone.age} onChange={(age) => age !== undefined && setAlone({ ...alone, age: Math.round(age) })} />
+                  </SettingRow>
+                  <SettingRow title="Spending after that" note="As a share of today's. One person rarely lives on half">
+                    <NumberInput scale={100} suffix="%" min={10} max={100} value={alone.spendingShare} onChange={(spendingShare) => spendingShare !== undefined && setAlone({ ...alone, spendingShare })} />
+                  </SettingRow>
+                </div>
+                <p role="status" className={isRunning ? "pmw-stale" : undefined}>
+                  {then === null || now === null
+                    ? "Testing"
+                    : <>The money then lasts in <strong>{outOf100(then)} of 100</strong> futures, against {outOf100(now)} with both of you.</>}
+                </p>
+                <div className="pmw-actions"><Button onClick={() => onVersion({ alone })}>Save as a version</Button></div>
+              </>
+            )}
+        </Section>
+      )}
+
+      <Section title="What this page assumes">
+        <div>
+          <SettingRow title="Tax rate of your heirs" note="On money they take from a 401(k) or IRA. Most have to empty it within ten years, so a large one can push them into a higher bracket">
+            <NumberInput scale={100} suffix="%" min={0} max={60} value={settings.estate?.heirTaxRate ?? HEIR_TAX_RATE} onChange={(heirTaxRate) => patchEstate({ heirTaxRate })} />
+          </SettingRow>
+        </div>
+      </Section>
+
+      <Sources>
+        {couple && !isAlone(settings, settings.maxAge) && "The federal limit counts twice for a couple. That needs Form 706 after the first death, within nine months. Families who owe no return can often still file it within five years. "}
+        The federal limit is the one for 2027, raised with inflation after that. {estate.stateLimit !== null && "Washington's is the one for deaths from July 2026 on. It doesn't rise, so it shrinks in today's dollars."}
+      </Sources>
+      <SourceList sources={SOURCES} />
+      {estate.total <= 500 && <Lines items={[]} empty="Lower spending or a later retirement would leave more. What if shows how much." />}
+    </Page>
+  );
+}

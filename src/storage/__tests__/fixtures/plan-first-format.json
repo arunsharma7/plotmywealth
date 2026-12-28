@@ -1,0 +1,33 @@
+{
+  "settings": {
+    "name": "Saved before the redesign", "currentYear": 2026, "currentAge": 48, "retirementAge": 62, "maxAge": 92,
+    "inflationRate": 0.025, "investmentReturnMode": "fixed", "expectedReturn": 0.065, "stockAllocation": 0.7,
+    "bondAllocation": 0.3, "withdrawalStrategy": "fixedPercent", "withdrawalRate": 0.04, "retirementSpending": 80000,
+    "monteCarloRuns": 1000, "filingStatus": "marriedFilingJointly", "socialSecurityStartAge": 67,
+    "socialSecurityAmount": 42000, "aFieldFromAnotherVersion": { "kept": true }
+  },
+  "accounts": [
+    { "id": "a1", "accountType": "401k", "accountName": "Work 401(k)", "owner": "me", "startingBalance": 410000, "costBasis": 410000, "growthRateMode": "planDefault", "bondAllocationMode": "planDefault", "allowWithdrawals": "afterQualifiedAge", "qualifiedWithdrawalAge": 59.5, "displayAsLiquid": "whenWithdrawalsAllowed", "earlyWithdrawalPenaltyEnabled": true, "earlyWithdrawalPenaltyRate": 10, "isRoth": false, "allowRothConversion": true, "seppEnabled": false, "rmdType": "own" },
+    { "id": "a2", "accountType": "AfterTax", "accountName": "Brokerage", "owner": "joint", "startingBalance": 160000, "costBasis": 110000, "growthRateMode": "planDefault", "bondAllocationMode": "planDefault", "allowWithdrawals": "always", "displayAsLiquid": "always", "earlyWithdrawalPenaltyEnabled": false, "isRoth": false, "allowRothConversion": false, "seppEnabled": false, "rmdType": "none" },
+    { "id": "a3", "accountType": "RothIRA", "accountName": "Roth IRA", "owner": "partner", "startingBalance": 75000, "costBasis": 60000, "growthRateMode": "planDefault", "bondAllocationMode": "planDefault", "allowWithdrawals": "always", "displayAsLiquid": "always", "earlyWithdrawalPenaltyEnabled": false, "isRoth": true, "allowRothConversion": false, "seppEnabled": false, "rmdType": "none" },
+    { "id": "a4", "accountType": "CashBalance", "accountName": "Emergency money", "owner": "joint", "startingBalance": 40000, "costBasis": 40000, "growthRateMode": "planDefault", "bondAllocationMode": "planDefault", "allowWithdrawals": "always", "displayAsLiquid": "always", "earlyWithdrawalPenaltyEnabled": false, "isRoth": false, "allowRothConversion": false, "seppEnabled": false, "rmdType": "none" }
+  ],
+  "income": [
+    { "id": "i1", "incomeType": "salary", "name": "Pay", "owner": "me", "startYear": 2026, "endYear": 2040, "amount": 145000, "currencyMode": "todaysCurrency", "changeMode": "none", "isTaxable": true, "employerMatchPercent": 50, "employerMatchLimit": 6 },
+    { "id": "i2", "incomeType": "salary", "name": "Partner's pay", "owner": "partner", "startYear": 2026, "endYear": 2038, "amount": 70000, "currencyMode": "todaysCurrency", "changeMode": "none", "isTaxable": true }
+  ],
+  "expenses": [
+    { "id": "e1", "name": "Living", "category": "food", "amount": 78000, "currencyMode": "todaysCurrency", "startYear": 2026, "changeMode": "none", "isEssential": true },
+    { "id": "e2", "name": "Travel", "category": "discretionary", "amount": 15000, "currencyMode": "todaysCurrency", "startYear": 2026, "changeMode": "none", "isEssential": false }
+  ],
+  "liabilities": [
+    { "id": "l1", "name": "Mortgage", "liabilityType": "mortgage", "currentBalance": 230000, "interestRate": 0.0325, "monthlyPayment": 1650, "payoffYear": 2042, "isPaidOff": false, "interestIsTaxDeductible": true }
+  ],
+  "realAssets": [
+    { "id": "r1", "assetType": "house", "name": "Home", "purchaseYear": 2012, "purchasePrice": 380000, "currentValue": 610000, "growthRate": 0.03 }
+  ],
+  "cashFlowPriorities": [
+    { "id": "f1", "name": "401(k)", "priority": 1, "action": "saveToAccount", "targetAccountId": "a1", "contributionType": "percentOfEarnings", "contributionAmount": 9, "startYear": 2026, "contributionsAreFixed": true, "reduceEmployerContributionIfShort": false },
+    { "id": "f2", "name": "Roth", "priority": 2, "action": "saveToAccount", "targetAccountId": "a3", "contributionType": "amountInTodaysCurrency", "contributionAmount": 7000, "startYear": 2026, "contributionsAreFixed": true, "reduceEmployerContributionIfShort": false }
+  ]
+}
