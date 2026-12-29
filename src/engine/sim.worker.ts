@@ -1,9 +1,8 @@
 import type { PlanData } from "../types";
 import { runHistoricalSimulation } from "./historical";
 import { MARKET_YEARS } from "./marketHistory";
-import { DEFAULT_RUNS, runMonteCarloSimulation } from "./monteCarlo";
 import type { SimulationResult } from "./percentiles";
-import { FULL_RUNS, runRealMarketSimulation, startRealMarkets } from "./realMarkets";
+import { DEFAULT_RUNS, FULL_RUNS, runRealMarketSimulation, startRealMarkets } from "./realMarkets";
 
 export type SimulationKind = "monteCarlo" | "historical";
 
@@ -12,9 +11,7 @@ export interface SimulationWorkerRequest {
   kind: SimulationKind;
   /** Every plan is run against the same markets. */
   plans: readonly PlanData[];
-  /** Real years since 1900, for the futures and for the replay of history. Otherwise random years, and history since 1928. */
-  realMarkets?: boolean;
-  /** Goes on to `FULL_RUNS` after the first answer. Only for one plan, and for real markets. */
+  /** Goes on to `FULL_RUNS` after the first answer. Only for one plan. */
   full?: boolean;
 }
 
@@ -34,10 +31,10 @@ interface WorkerScope {
 const scope = self as unknown as WorkerScope;
 
 scope.onmessage = (event: MessageEvent<SimulationWorkerRequest>) => {
-  const { id, kind, plans, realMarkets = false, full = false } = event.data;
+  const { id, kind, plans, full = false } = event.data;
 
   try {
-    if (kind === "monteCarlo" && realMarkets && full && plans.length === 1) {
+    if (kind === "monteCarlo" && full && plans.length === 1) {
       const futures = startRealMarkets(plans[0]);
       futures.add(DEFAULT_RUNS);
       scope.postMessage({ id, results: [futures.result()], more: true });
@@ -45,10 +42,9 @@ scope.onmessage = (event: MessageEvent<SimulationWorkerRequest>) => {
       scope.postMessage({ id, results: [futures.result()] });
       return;
     }
-    const results = plans.map((plan) => {
-      if (kind === "historical") return runHistoricalSimulation(plan, realMarkets ? MARKET_YEARS : undefined);
-      return realMarkets ? runRealMarketSimulation(plan) : runMonteCarloSimulation(plan);
-    });
+    const results = plans.map((plan) => (
+      kind === "historical" ? runHistoricalSimulation(plan, MARKET_YEARS) : runRealMarketSimulation(plan)
+    ));
     scope.postMessage({ id, results });
   } catch (error) {
     scope.postMessage({ id, results: [], error: error instanceof Error ? error.message : String(error) });

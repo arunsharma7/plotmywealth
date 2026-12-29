@@ -4,7 +4,7 @@ import { getDefaultPlan } from "../defaults";
 import { planFromAnswers } from "../firstPlan";
 import { saleOf } from "../homeSale";
 import { withRetirementAge } from "../levers";
-import { runMonteCarloSimulation } from "../monteCarlo";
+import { runRealMarketSimulation } from "../realMarkets";
 import { LEFTOVER_ACCOUNT_ID } from "../prepare";
 import { runProjection, simulatePlan } from "../projection";
 import { estimateSocialSecurity } from "../socialSecurity";
@@ -113,7 +113,7 @@ describe("spending that can shrink", () => {
   it("helps the plan last, and changes nothing with average returns", () => {
     const risky = plain({ maxAge: 95, expectedReturn: 0.05 }, { accounts: [{ ...cash(1_000_000), accountType: "RothIRA", isRoth: true }], expenses: [spend(25_000), spend(25_000, { isEssential: false })] });
     const flexible = { ...risky, expenses: risky.expenses.map((item) => ({ ...item, canShrink: true })) };
-    const last = (p: PlanData) => runMonteCarloSimulation(p, 300).years.at(-1)!.successRate;
+    const last = (p: PlanData) => runRealMarketSimulation(p, 300).years.at(-1)!.successRate;
     expect(last(flexible)).toBeGreaterThan(last(risky) + 2);
     expect(runProjection(flexible)).toEqual(runProjection(risky));
   });

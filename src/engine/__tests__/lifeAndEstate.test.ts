@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PlanData } from "../../types";
-import { applyChanges, describeChanges, estateOf, getDefaultPlan, runMonteCarloSimulation, runProjection, snapshotsToday, taxStillOwed } from "../index";
+import { applyChanges, describeChanges, estateOf, getDefaultPlan, runRealMarketSimulation, runProjection, snapshotsToday, taxStillOwed } from "../index";
 
 const today = (plan: PlanData) => snapshotsToday(runProjection(plan), plan.settings);
 const at = (plan: PlanData, age: number) => today(plan).find((year) => year.age === age)!;
@@ -120,7 +120,7 @@ describe("living on alone", () => {
 
   it("has a name as a version, and works in the simulations", () => {
     expect(describeChanges({ alone })).toEqual(["Live on without your partner from 70"]);
-    expect(runMonteCarloSimulation(applyChanges(getDefaultPlan(), { alone }), 20).years).toHaveLength(61);
+    expect(runRealMarketSimulation(applyChanges(getDefaultPlan(), { alone }), 20).years).toHaveLength(61);
   });
 });
 

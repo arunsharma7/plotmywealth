@@ -1,10 +1,12 @@
 import type { PlanData, PlanSettings } from "../types";
 import { inPlanTerms, MARKET_YEARS, type HistoricalReturn } from "./marketHistory";
-import { DEFAULT_RUNS, SEED } from "./monteCarlo";
 import { openingOf, OPENINGS } from "./openings";
 import { collectRuns, type SimulationResult } from "./percentiles";
 import { BOND_RETURN, expectedSavings, simulatePlan, type MarketYear } from "./projection";
 import { seededRandom } from "./random";
+
+export const DEFAULT_RUNS = 1000;
+const SEED = 2027;
 
 /** How many real years in a row a future follows on average, before it jumps to another time. */
 export const STRETCH_YEARS = 10;

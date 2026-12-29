@@ -111,7 +111,7 @@ The welcome page is the exception: its words and chart are one block of a fixed 
 
 A page that suggests what to do with money, or tax, sets `advice` on `<Page>`: that puts an asterisk on the title and the note about advice at the end. `AdviceNote` holds the only copy of that text, also for the printed report and the welcome page.
 
-While the 1,000 futures of a plan are worked out, Home shows the path with the same return every year, so the chart is never empty.
+While the futures of a plan are worked out, Home shows the path with the same return every year, so the chart is never empty.
 
 On a computer the chart on Home is only as tall as the window leaves room for (`useRoomBelow`), so that the key figures under it show without scrolling. It never gets shorter than 220 px. Windows up to 820 px high also get a smaller title and less space. The rest of the page scrolls.
 
@@ -119,7 +119,7 @@ Nothing scrolls sideways on a phone. Tabs share the width, tables leave out colu
 
 ### Clock, camera and home bar
 
-The app fills the whole screen when it is opened from a phone's home screen. `src/ui/app.css` keeps the space of the clock, camera and home bar in `--safe-top`, `--safe-right`, `--safe-bottom` and `--safe-left`. Everything that can touch an edge must use them. On iOS 26, an app opened from the home screen gets less height than the screen by the clock's height, as long as its page is shorter than the screen. The `min-height` on `html` in `app.css` prevents that, and so does `apple-mobile-web-app-status-bar-style` with `default`, for icons added since. Never set a height above what the browser gives: the phone cuts off whatever lies outside, and what sits there disappears. iOS reads this setting only when the app is added to the home screen. The document itself never scrolls, only `.pmw-main` does, so the header can't slide under the clock. To check a change without a phone, set the four variables by hand, for example `59px 0 34px 0` upright and `0 59px 21px 59px` on its side.
+The app fills the whole screen when it is opened from a phone's home screen. `src/ui/app.css` keeps the space of the clock, camera and home bar in `--safe-top`, `--safe-right`, `--safe-bottom` and `--safe-left`. Everything that can touch an edge must use them. On iOS 26, an app opened from the home screen gets less height than the screen by the clock's height, as long as its page is shorter than the screen. The `min-height` on `html` in `app.css` prevents that, and so does `apple-mobile-web-app-status-bar-style` with `default`, for icons added since. Never set a height above what the browser gives: the phone cuts off whatever lies outside, and what sits there disappears. iOS reads this setting only when the app is added to the home screen. `public/theme.js` sets the theme before the first paint, because the phone takes the color behind its clock from the first page it draws. The document itself never scrolls, only `.pmw-main` does, so the header can't slide under the clock. To check a change without a phone, set the four variables by hand, for example `59px 0 34px 0` upright and `0 59px 21px 59px` on its side.
 
 ### The phone's menu
 

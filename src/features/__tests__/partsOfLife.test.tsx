@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { applyChanges, gainsRoom, getDefaultPlan, RULES_2027, runMonteCarloSimulation, runProjection, simulationToday, snapshotsToday } from "../../engine";
+import { applyChanges, gainsRoom, getDefaultPlan, RULES_2027, runRealMarketSimulation, runProjection, simulationToday, snapshotsToday } from "../../engine";
 import type { PlanData } from "../../types";
 import { AbroadView } from "../abroad/AbroadView";
 import { EstateView } from "../estate/EstateView";
@@ -10,7 +10,7 @@ import { HealthView } from "../taxes/HealthView";
 
 const nothing = () => undefined;
 const shown = (plan: PlanData) => ({
-  plan, snapshots: snapshotsToday(runProjection(plan), plan.settings), simulation: simulationToday(runMonteCarloSimulation(plan, 20), plan.settings),
+  plan, snapshots: snapshotsToday(runProjection(plan), plan.settings), simulation: simulationToday(runRealMarketSimulation(plan, 20), plan.settings),
 });
 
 describe("limits after the death of a partner", () => {

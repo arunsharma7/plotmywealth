@@ -1,5 +1,4 @@
 import { useMemo } from "react";
-import { REAL_MARKETS } from "../../edition";
 import { getDefaultPlan, savedExampleResult, type SimulationYear } from "../../engine";
 import { useSimulations } from "../../engine/useSimulationWorker";
 import { formatCompactCurrency } from "../../ui/charts";
@@ -15,7 +14,7 @@ const path = (points: readonly [number, number][]) => points.map(([x, y]) => `${
 /** What an answer looks like, in a glance: Home's chart for the example plan, without its scales and controls. */
 export function ExampleChart() {
   const plan = useMemo(() => getDefaultPlan(), []);
-  const saved = useMemo(() => savedExampleResult(plan, REAL_MARKETS), [plan]);
+  const saved = useMemo(() => savedExampleResult(plan), [plan]);
   const { results } = useSimulations(useMemo(() => (saved ? [] : [plan]), [saved, plan]));
   const years = (saved ?? results[0])?.years ?? [];
   const { currentAge, maxAge } = plan.settings;

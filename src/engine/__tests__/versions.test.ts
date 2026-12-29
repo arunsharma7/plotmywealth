@@ -3,7 +3,7 @@ import type { PlanData } from "../../types";
 import { getDefaultPlan } from "../defaults";
 import { HISTORICAL_RETURNS, realReturnOver } from "../historical";
 import { claimingAge, saferLevers, withClaimingAge, withLessSpending } from "../levers";
-import { runMonteCarloSimulation } from "../monteCarlo";
+import { runRealMarketSimulation } from "../realMarkets";
 import { leavesCashIdle, runProjection } from "../projection";
 import { factorsOf } from "../sensitivity";
 import { payableShare } from "../trustFund";
@@ -95,8 +95,8 @@ describe("a bad start", () => {
 
   it("makes extras shrink instead of moving what they are measured against", () => {
     const plan = applyChanges(getDefaultPlan(), { badStart: true, trimExtras: true });
-    const { runs } = runMonteCarloSimulation(plan, 50);
-    const { runs: untrimmed } = runMonteCarloSimulation(applyChanges(plan, { trimExtras: false }), 50);
+    const { runs } = runRealMarketSimulation(plan, 50);
+    const { runs: untrimmed } = runRealMarketSimulation(applyChanges(plan, { trimExtras: false }), 50);
     const total = (list: typeof runs) => list.reduce((sum, run) => sum + run.endSavings, 0);
     expect(total(runs)).toBeGreaterThan(total(untrimmed));
   });
@@ -156,7 +156,7 @@ describe("what matters most", () => {
 
   it("puts the worse side below and the better side above", () => {
     const plan = applyChanges(getDefaultPlan(), { spending: 26_000 });
-    const rate = (item: PlanData) => runMonteCarloSimulation(item, 60).years.at(-1)!.successRate;
+    const rate = (item: PlanData) => runRealMarketSimulation(item, 60).years.at(-1)!.successRate;
     const base = rate(plan);
     for (const factor of factorsOf(plan).filter((item) => item.id !== "claim")) {
       expect(rate(factor.worse.plan), factor.id).toBeLessThanOrEqual(base);
@@ -176,7 +176,7 @@ describe("leftover money that stays in cash", () => {
 
   it("doesn't change what What if and Home say about how often the plan lasts", () => {
     const plan = applyChanges(getDefaultPlan(), { spending: 10_000 });
-    const rate = (item: PlanData) => runMonteCarloSimulation(item, 200).years.at(-1)!.successRate;
+    const rate = (item: PlanData) => runRealMarketSimulation(item, 200).years.at(-1)!.successRate;
     const invested = rate(plan);
     const idle = rate(cash(plan));
     for (const { id, plan: changed } of saferLevers(plan)) {

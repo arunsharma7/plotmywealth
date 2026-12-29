@@ -2,7 +2,7 @@
 
 # Plot My Wealth
 
-See how long your money lasts, from five short sentences about you. Plot My Wealth tests your plan against 1,000 simulated markets and tells you in how many of them the money lasts, and what would help most.
+See how long your money lasts, from five short sentences about you. Plot My Wealth tests your plan against 5,000 futures built from real markets since 1900 and tells you in how many of them the money lasts, and what would help most.
 
 **[Try it at plotmywealth.com](https://plotmywealth.com)** with your own numbers. There is no account, and your numbers never leave your browser: they are gone when you close the tab.
 
@@ -23,21 +23,21 @@ On both you can download a plan as a file and open it again later. If you add th
 
 ## Two examples
 
-The people are invented. The results are what the app showed in December 2026, with its own guesses for returns, inflation and Social Security left as they were. State tax and health cover before 65 weren't added, and both would lower the result. Yours will differ.
+The people are invented. The results are what the app showed in December 2026, with its own guesses for returns, inflation and Social Security left as they were. State tax and health cover before 65 weren't added, and both would lower the result. Yours will differ. The pictures are from before December 29, 2026, when the test used random markets, so their figures differ from the text.
 
 ### Maya and Leo, 45 and 43
 
 They earn $150,000 a year, spend $7,000 a month and have saved $320,000, mostly in 401(k)s and IRAs. They'd like to stop work when Maya is 62.
 
-**Their money lasts to 95 in 91 of 100 futures.** The middle future has $1.3 million when they stop. The app also shows what would help most:
+**Their money lasts to 95 in 95 of 100 futures.** The middle future has $1.5 million when they stop. The app also shows what would help most:
 
 | Change | Futures out of 100 that last |
 | --- | --- |
-| Work until 64 | 91 to 99 |
-| Spend $4,000 less a year | 91 to 98 |
-| Claim Social Security at 70 | 91 to 97 |
+| Work until 64 | 95 to 99 |
+| Spend $4,000 less a year | 95 to 98 |
+| Claim Social Security at 70 | 95 to 97 |
 
-What if they retire into bad markets, with ten years like 1965 to 1974? Then it lasts in 83 of 100:
+What if they retire into bad markets, with ten years like 1965 to 1974? Then it lasts in 87 of 100:
 
 ![What if: retiring into markets like 1965, with sliders for retirement age, spending and Social Security](docs/images/bad-markets.png)
 
@@ -45,13 +45,13 @@ What if they retire into bad markets, with ten years like 1965 to 1974? Then it 
 
 Sam earns $90,000 a year, spends $4,500 a month, has saved $260,000 and hopes to stop at 63.
 
-**The money lasts to 95 in only 50 of 100 futures.** Two more years of work make the biggest difference:
+**The money lasts to 95 in only 66 of 100 futures.** Two more years of work make the biggest difference:
 
 | Change | Futures out of 100 that last |
 | --- | --- |
-| Work until 65 | 50 to 80 |
-| Spend $2,500 less a year | 50 to 73 |
-| Claim Social Security at 70 | 50 to 69 |
+| Work until 65 | 66 to 88 |
+| Spend $2,500 less a year | 66 to 82 |
+| Claim Social Security at 70 | 66 to 76 |
 
 <p>
   <img src="docs/images/phone-questions.png" alt="Sam's plan in five sentences, on a phone" width="300">
@@ -63,7 +63,7 @@ Sam earns $90,000 a year, spends $4,500 a month, has saved $260,000 and hopes to
 - **Get an answer first**, then check the guesses behind it and make them yours
 - **Fill in the plan:** accounts, income, spending, property and debts
 - **Follow the money** year by year, with US federal and payroll tax by the 2027 rules
-- **Test it** against simulated markets and real market history
+- **Test it** against thousands of futures and every start in real market history
 - **Try changes** with sliders and switches, and compare versions side by side
 - **Use it anywhere:** on a phone or a computer, with light and dark themes
 

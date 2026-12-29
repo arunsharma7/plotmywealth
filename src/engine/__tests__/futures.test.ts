@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { getDefaultPlan } from "../defaults";
 import { withLessSpending, withRetirementAge } from "../levers";
-import { runMonteCarloSimulation } from "../monteCarlo";
+import { runRealMarketSimulation } from "../realMarkets";
 import { seededRandom } from "../random";
 
-describe("runMonteCarloSimulation", () => {
+describe("runRealMarketSimulation", () => {
   it("produces ordered percentile bands for every projected year", () => {
     const plan = getDefaultPlan();
     plan.settings.currentYear = 2026;
@@ -12,7 +12,7 @@ describe("runMonteCarloSimulation", () => {
     plan.settings.maxAge = 40;
     const before = JSON.stringify(plan);
 
-    const results = runMonteCarloSimulation(plan, 150).years;
+    const results = runRealMarketSimulation(plan, 150).years;
 
     expect(results).toHaveLength(11);
     expect(JSON.stringify(plan)).toBe(before);
@@ -35,11 +35,11 @@ describe("runMonteCarloSimulation", () => {
   it("fails when spending can't be met and never recovers a failed run", () => {
     const plan = getDefaultPlan();
     plan.expenses.forEach((expense) => { expense.amount *= 20; });
-    expect(runMonteCarloSimulation(plan, 50).years.at(-1)?.successRate).toBe(0);
+    expect(runRealMarketSimulation(plan, 50).years.at(-1)?.successRate).toBe(0);
 
     const tight = getDefaultPlan();
     tight.expenses.forEach((expense) => { expense.amount *= 1.2; });
-    const rates = runMonteCarloSimulation(tight, 200, seededRandom(1)).years.map((year) => year.successRate);
+    const rates = runRealMarketSimulation(tight, 200, seededRandom(1)).years.map((year) => year.successRate);
     rates.slice(1).forEach((rate, index) => expect(rate).toBeLessThanOrEqual(rates[index]));
     expect(rates[0]).toBe(100);
     expect(rates.at(-1)).toBeGreaterThan(50);
@@ -64,7 +64,7 @@ describe("runMonteCarloSimulation", () => {
     }];
     const before = JSON.stringify(plan);
 
-    runMonteCarloSimulation(plan, 25);
+    runRealMarketSimulation(plan, 25);
 
     expect(plan.liabilities[0].isPaidOff).toBe(false);
     expect(JSON.stringify(plan)).toBe(before);
@@ -73,11 +73,11 @@ describe("runMonteCarloSimulation", () => {
   it("gives every version of a plan the same markets, so the answer only moves with the plan", () => {
     const tight = getDefaultPlan();
     tight.expenses.forEach((expense) => { expense.amount *= 1.4; });
-    const rate = (plan: typeof tight) => runMonteCarloSimulation(plan, 200).years.at(-1)?.successRate ?? 0;
+    const rate = (plan: typeof tight) => runRealMarketSimulation(plan, 200).years.at(-1)?.successRate ?? 0;
     expect(rate(tight)).toBe(rate(structuredClone(tight)));
 
-    const base = runMonteCarloSimulation(tight, 200).runs;
-    const less = runMonteCarloSimulation(withLessSpending(tight, 6000), 200).runs;
+    const base = runRealMarketSimulation(tight, 200).runs;
+    const less = runRealMarketSimulation(withLessSpending(tight, 6000), 200).runs;
     base.forEach((run, i) => { if (run.failedAge === null) expect(less[i].failedAge).toBeNull(); });
     expect(rate(withRetirementAge(tight, 63))).toBeGreaterThan(rate(tight));
   }, 30_000);
@@ -86,10 +86,10 @@ describe("runMonteCarloSimulation", () => {
     const plan = getDefaultPlan();
     plan.settings.currentAge = 40;
     plan.settings.maxAge = 39;
-    expect(runMonteCarloSimulation(plan, 10).years).toEqual([]);
+    expect(runRealMarketSimulation(plan, 10).years).toEqual([]);
 
     const validPlan = getDefaultPlan();
-    expect(runMonteCarloSimulation(validPlan, 0).years).toEqual([]);
-    expect(runMonteCarloSimulation(validPlan, -5).years).toEqual([]);
+    expect(runRealMarketSimulation(validPlan, 0).years).toEqual([]);
+    expect(runRealMarketSimulation(validPlan, -5).years).toEqual([]);
   });
 });

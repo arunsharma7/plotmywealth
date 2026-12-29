@@ -1,7 +1,6 @@
 import { useMemo, useState } from "react";
-import { REAL_MARKETS } from "../../edition";
 import {
-  BOND_RETURN, historicalStarts, marketsForPlan, realReturnOver, STOCK_SWING, successOf, swingOf, type OpeningId, type SimulationResult,
+  BOND_RETURN, historicalStarts, marketsForPlan, realReturnOver, successOf, swingOf, type OpeningId, type SimulationResult,
 } from "../../engine";
 import { useSimulation } from "../../engine/useSimulationWorker";
 import type { PlanData } from "../../types";
@@ -69,7 +68,7 @@ export function StressTestView({ plan, simulation, isRunning, isFilling, error, 
   const { shown, split, squares } = useMemo(() => {
     const only = onlyOpening(simulation, opening);
     const hundred = hundredOf(only, maxAge, settings.currentAge);
-    return { shown: only, split: hundred, squares: REAL_MARKETS ? squareRuns(simulation, opening, hundred) : [] };
+    return { shown: only, split: hundred, squares: squareRuns(simulation, opening, hundred) };
   }, [simulation, opening, maxAge, settings.currentAge]);
   const show = (square: number) => setOpen({ square, run: squares[square] });
   const openRun = open === null ? undefined : simulation.runs[open.run];
@@ -91,7 +90,7 @@ export function StressTestView({ plan, simulation, isRunning, isFilling, error, 
           : top.high - top.low <= TIE ? "No single change moves this plan much" : <>{top.subject} <Mark>matters most</Mark></>;
 
   const lead = mode === "simulated"
-    ? <>{REAL_MARKETS ? `Each square is one future, made of real stretches of markets since ${FIRST_YEAR}. Press one to look inside.` : "Each square is one future, with its own run of good and bad years."} <Explained onClick={() => onExplain("success")}>How the futures are made</Explained></>
+    ? <>Each square is one future, made of real stretches of markets since {FIRST_YEAR}. Press one to look inside. <Explained onClick={() => onExplain("success")}>How the futures are made</Explained></>
     : mode === "history"
       ? <>We replay it from every year since {FIRST_YEAR} that has enough history after it, with what stocks, bonds and prices really did. <Explained onClick={() => onExplain("market-history")}>Where the figures come from</Explained></>
       : "We move one input at a time and run the test again. A longer bar deserves more of your attention.";
@@ -101,7 +100,7 @@ export function StressTestView({ plan, simulation, isRunning, isFilling, error, 
       <h2 className="pmw-h2">What we assumed</h2>
       <Lines items={[
         { id: "real", title: "Return after inflation", meta: "A year, on average", value: formatPercent(realReturn(settings, BOND_RETURN)) },
-        { id: "swing", title: "Yearly swing of stocks", meta: "Two years in three stay within this of the average", value: formatPercent(REAL_MARKETS ? swingOf(marketsForPlan(settings)).stocks : STOCK_SWING, 0) },
+        { id: "swing", title: "Yearly swing of stocks", meta: "Two years in three stay within this of the average", value: formatPercent(swingOf(marketsForPlan(settings)).stocks, 0) },
         { id: "inflation", title: "Inflation", value: formatPercent(settings.inflationRate) },
         { id: "fees", title: "Fees", value: formatPercent(settings.feeRate ?? 0) },
         { id: "runs", title: "Futures", value: isFilling ? `${simulation.runs.length.toLocaleString("en-US")} so far` : FUTURES },
@@ -247,9 +246,9 @@ export function StressTestView({ plan, simulation, isRunning, isFilling, error, 
 
       <Sources>
         {mode === "simulated"
-          ? `Success means every bill is paid in every year. Another set of ${REAL_MARKETS ? "futures" : "random markets"} would move the result by up to ${REAL_MARKETS ? 2 : 3} in 100${openings.length > 0 ? ", and one of the four starts by up to 4" : ""}, so treat small differences as a tie.${REAL_MARKETS ? ` ${DATA_CREDIT}` : ""}`
+          ? `Success means every bill is paid in every year. Another set of futures would move the result by up to 2 in 100${openings.length > 0 ? ", and one of the four starts by up to 4" : ""}, so treat small differences as a tie. ${DATA_CREDIT}`
           : mode === "history"
-            ? `The last column is what stocks returned after inflation in the ten years after retirement, the years that decide most plans.${REAL_MARKETS ? ` ${DATA_NOTE} ${DATA_CREDIT}` : ""}`
+            ? `The last column is what stocks returned after inflation in the ten years after retirement, the years that decide most plans. ${DATA_NOTE} ${DATA_CREDIT}`
             : `Futures out of 100 that last to the end. The black line is your plan now, at ${score ?? "–"}. Lower Social Security follows the 2026 report of its trustees.`}
       </Sources>
     </Page>

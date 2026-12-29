@@ -14,7 +14,7 @@ Plot My Wealth is a client-side React application with a PocketBase backend for 
 │   deterministic)            │                 Web Storage)      │
 │                             ▼                                   │
 │                    sim.worker.ts (Web Worker)                   │
-│                    ├── runMonteCarloSimulation()                │
+│                    ├── runRealMarketSimulation()                │
 │                    └── runHistoricalSimulation()                │
 └─────────────────────────────┬───────────────────────────────────┘
                               │ /api/... (same-origin)
@@ -51,7 +51,6 @@ The engine is pure, synchronous TypeScript with no DOM or React dependencies. It
 | `trustFund.ts` | `payableShare(year)`: what Social Security could pay without a change in law, from the 2026 Trustees Report |
 | `percentiles.ts` | `summarizeRuns(runs)` turns many runs into yearly bands of savings, the success rate and the outcome of each run |
 | `random.ts` | A small seeded random source, so the same plan always gives the same answer |
-| `monteCarlo.ts` | `runMonteCarloSimulation(plan, numRuns?)`: 1,000 futures with random yearly returns |
 | `marketHistory.ts` | Yearly stock returns, bond returns and consumer prices, with their sources: `HISTORICAL_RETURNS` from 1928 and `MARKET_YEARS` from 1900 to 2025 |
 | `realMarkets.ts` | `startRealMarkets(plan)`: futures made of stretches of real years, some at a time. `runRealMarketSimulation(plan, numRuns?)` does it in one go |
 | `future.ts` | `futureOf(plan, future)`: one of those futures from the inside, with its real years and the plan's way through them |
@@ -60,7 +59,7 @@ The engine is pure, synchronous TypeScript with no DOM or React dependencies. It
 | `levers.ts` | Changes that Home tries out, such as working longer or claiming Social Security later |
 | `display.ts` | Turns results into today's dollars. The engine itself works in the dollars of each year |
 | `defaults.ts` | `getDefaultPlan()` sample plan |
-| `example.ts` | The sample plan's 1,000 futures, worked out ahead of time (`exampleYears.json`, and `exampleYearsReal.json` for real markets), so that the welcome page and the example on Home show their chart at once. A test compares the file with the engine. After a change to the engine, the rules or the sample plan, write it again with `npx vitest run src/engine/__tests__/example.test.ts -u`. It holds first years up to 2030; add later ones in that test |
+| `example.ts` | The sample plan's 5,000 futures, worked out ahead of time (`exampleYears.json`), so that the welcome page and the example on Home show their chart at once. A test compares the file with the engine. After a change to the engine, the rules or the sample plan, write it again with `npx vitest run src/engine/__tests__/example.test.ts -u`. It holds first years up to 2030; add later ones in that test |
 | `index.ts` | Barrel re-export of all engine modules |
 | `sim.worker.ts` | Web Worker entry; receives `{ id, kind, plans, runs }` and posts `{ id, results }` or an error |
 | `useSimulationWorker.ts` | `useSimulation(plan)` and `useSimulations(plans)`; a newer request ends the previous worker |
@@ -144,26 +143,17 @@ Two settings test bad luck and work in every mode. `badStart` replaces the first
 
 ### Simulation outputs
 
-`runProjection` returns `YearlySnapshot[]`. Monte Carlo and historical simulations return a `SimulationResult`: `years` with `p10`, `p25`, `p50`, `p75`, `p90` and `successRate`, and `runs` with the age at which each run failed and what it had left. The bands show savings, which are all accounts and cash without a house. `successRate` is the percentage of runs that have paid every bill from the start through that year, so it never rises over time.
-
-### Monte Carlo model
-
-Each trial replaces the fixed return with:
-
-- Stock return: normal distribution `N(settings.expectedReturn, 0.15) × stockAllocation`
-- Bond return: normal distribution `N(0.04, 0.05) × bondAllocation`
-
-The random source is seeded and every plan gets the same markets, so a change in the result comes from the plan and not from luck.
+`runProjection` returns `YearlySnapshot[]`. The simulations of real markets and of history return a `SimulationResult`: `years` with `p10`, `p25`, `p50`, `p75`, `p90` and `successRate`, and `runs` with the age at which each run failed and what it had left. The bands show savings, which are all accounts and cash without a house. `successRate` is the percentage of runs that have paid every bill from the start through that year, so it never rises over time.
 
 ### Real market model
 
-`realMarkets.ts` builds a future from `MARKET_YEARS` instead of random numbers:
+`realMarkets.ts` builds a future from the real years in `MARKET_YEARS`. The random source is seeded and every plan gets the same futures, so a change in the result comes from the plan and not from luck.
 
 1. **Stretches:** it starts at a random year since 1900 and goes on year by year, with a 1 in 10 chance each year of jumping to another random year. So stocks, bonds and inflation of a year stay together, and so do crashes and recoveries.
 2. **Level:** each year's own inflation is taken out and the plan's is put in. Then stocks and bonds are moved so that they compound at the plan's own averages. History gives the ups and downs, never the average.
 3. **Openings:** `openings.ts` sorts each future by its first ten years of retirement: high inflation, crash or slump, long bull, or ordinary. The first rule that fits wins. It looks at what really happened, with a fixed mix, so the shares don't depend on what the plan holds. The four groups add up to the headline.
 
-`REAL_MARKETS` in `src/edition.ts` picks the model for the pages, and the history they show. It is on in the app and off in the public build, until it has been tried at home. The words for it are in `src/features/markets.ts`.
+The words for it are in `src/features/markets.ts`.
 
 The plan itself meets 5,000 futures (`FULL_RUNS`). The worker sends an answer after the first 1,000 and a fuller one at the end. Other versions of the plan, such as levers and mixes, meet only the first 1,000, and `inStepWith()` moves their score by what the other 4,000 changed for the plan. So a version without changes always shows the plan's own score.
 
@@ -177,7 +167,7 @@ The years from 1900 to 1927 come from Robert Shiller's monthly data. `scripts/ea
 
 Simulations run in a Web Worker, so the page stays free while someone types:
 
-1. The hook waits for a short pause in typing, then posts `{ id, kind, plans, realMarkets, full }` to `sim.worker.ts`.
+1. The hook waits for a short pause in typing, then posts `{ id, kind, plans, full }` to `sim.worker.ts`.
 2. A newer edit ends the previous worker, so old work never competes with the latest plan.
 3. The last results stay on the page, dimmed, until the new ones arrive.
 4. Several plans are shared out over up to four workers, and all meet the same markets.
