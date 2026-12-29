@@ -3,8 +3,10 @@ import { v4 as uuidv4 } from "uuid";
 import { BOND_RETURN } from "../../engine";
 import { realReturn } from "../plan/labels";
 import type { CustomMilestone, PlanData, PlanSettings, YearlySnapshot } from "../../types";
-import { formatFullCurrency } from "../../ui/charts";
+import { LifeTimeline, formatFullCurrency, type TimelineTarget } from "../../ui/charts";
 import { Button, Facts, Field, Lines, Mark, NumberInput, Page, Section } from "../../ui/components";
+import type { PageId } from "../pages";
+import type { EditableItemType } from "../types";
 
 export interface MilestonesViewProps {
   /** In today's dollars. */
@@ -15,11 +17,14 @@ export interface MilestonesViewProps {
   onChange?: (next: PlanSettings) => void;
   /** When given, deleting a milestone also unbinds the items that followed it, keeping their years. */
   onUpdatePlan?: (updater: (current: PlanData) => PlanData) => void;
+  /** Opens a timeline pin's page, or the item behind it. */
+  onGo?: (page: PageId) => void;
+  onEditItem?: (type: EditableItemType, id: string) => void;
 }
 
 const THRESHOLDS = [25_000, 50_000, 100_000, 250_000, 500_000, 1_000_000, 2_000_000, 5_000_000];
 
-export function MilestonesView({ snapshots, settings, onSelectYear, plan, onChange, onUpdatePlan }: MilestonesViewProps) {
+export function MilestonesView({ snapshots, settings, onSelectYear, plan, onChange, onUpdatePlan, onGo, onEditItem }: MilestonesViewProps) {
   const spending = settings.retirementSpending ?? 60_000;
   const retirementAge = settings.retirementAge ?? 65;
   // Growth after inflation, because the amounts are in today's dollars.
@@ -39,6 +44,10 @@ export function MilestonesView({ snapshots, settings, onSelectYear, plan, onChan
     ...(plan?.cashFlowPriorities ?? []),
   ].filter((item) => item.startMilestoneId === id || item.endMilestoneId === id).length;
 
+  const selectMoment = (target: TimelineTarget) => {
+    if (target.itemType && target.itemId && onEditItem) onEditItem(target.itemType, target.itemId);
+    else onGo?.(target.page);
+  };
   const save = (next: CustomMilestone[]) => onChange?.({ ...settings, milestones: next });
   const updateMilestone = (id: string, changes: Partial<CustomMilestone>) => {
     // A milestone with no name would read as blank everywhere it is named, so refuse an empty rename.
@@ -111,6 +120,8 @@ export function MilestonesView({ snapshots, settings, onSelectYear, plan, onChan
         { label: "Retirement", value: `Age ${retirementAge}`, note: `in ${settings.currentYear + (retirementAge - settings.currentAge)}` },
         { label: "Plan runs until", value: `Age ${settings.maxAge}`, note: `${snapshots.length} years` },
       ]} />
+
+      {plan && <LifeTimeline plan={plan} onSelect={selectMoment} />}
 
       {(editable || milestones.length > 0) && (
         <Section title="Life milestones" meta="Move a moment and everything tied to it follows">

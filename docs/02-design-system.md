@@ -93,7 +93,9 @@ Stacked charts always use these in this order. Both sets were checked for color 
 - `<Field>` wraps its control, so the label always belongs to it. `<SettingRow>` does the same for one setting on a line.
 - Numbers use `<NumberInput>`: it takes "$9,900" as typed, waits for a pause before it changes the plan, and keeps the value inside its limits.
 - Editing happens in the panel on the right. An existing item changes the plan as you type, and the foot of the panel shows what that does to the answer. A new one waits for its button.
-
+- Dates are age-first, with the calendar year shown live beside the age so either way of thinking reads at once.
+- Income and spending items offer **Every year** and **Just once**; switching to Just once collapses the item to one year.
+- Form controls stay strictly on the Notebook/Chalk theme tokens. Forest green is reserved for chart series and is never a control colour.
 - `<RangeInput>` is for trying things out, never for an exact figure.
 - Lines of compared versions differ by colour and by dash, three at most, always in the same order. Scores within 3 of 100 are called a tie.
 
@@ -140,6 +142,7 @@ Charts are SVG components without a library.
 | `TimeChart` | Every chart over a lifetime: stacked bars, areas, bands and lines on one age axis |
 | `FanChart` | The range of scenarios, drawn with `TimeChart` |
 | `SwingBars` | What each choice gains or loses, as bars on both sides of zero. A row is a button that picks the choice |
+| `LifeTimeline` | An interactive age ruler showing plan spans and turning points (retirement, milestones, events); collapses to a hairline chronological list on narrow phones |
 
 - Under every age axis runs the same line of life events: retirement, Medicare, Social Security and required withdrawals.
 - A mouse shows a tooltip. On a touch screen of any size a finger moves a readout above the chart, and up and down still scrolls the page.

@@ -18,6 +18,8 @@ describe("guides", () => {
   it("are found by any word in them", () => {
     expect(searchGuides("penalty 59").map((guide) => guide.id)).toContain("before-65");
     expect(searchGuides("obamacare")[0].id).toBe("before-65");
+    expect(searchGuides("mortgage windfall").map((guide) => guide.id)).toContain("life-events");
+    expect(searchGuides("overseas")[0].id).toBe("life-events");
     expect(searchGuides("")).toHaveLength(GUIDES.length);
     expect(searchGuides("zebra")).toEqual([]);
   });

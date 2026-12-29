@@ -50,7 +50,7 @@ export function PartView({ part, plan, onAdd, onEdit, onAddSpending, onProblem, 
         <div className="pmw-actions">
           <AddButton onClick={() => onAdd("income")}>Add income</AddButton>
           <Button size="sm" onClick={() => onAdd("income", "partTime")}>Part-time work</Button>
-          <Button size="sm" onClick={() => onAdd("income", "windfall")}>One-time windfall</Button>
+          <Button size="sm" onClick={() => onAdd("income", "windfall")}><Icon name="windfall" size={15} />One-time windfall</Button>
           <Button size="sm" onClick={() => onAdd("income", "socialSecurity")}>Social Security</Button>
         </div>
       </Page>
@@ -92,8 +92,8 @@ export function PartView({ part, plan, onAdd, onEdit, onAddSpending, onProblem, 
         ]} />
         <div className="pmw-actions">
           <AddButton onClick={() => onAdd("expense")}>Add spending</AddButton>
-          <Button size="sm" onClick={() => onAdd("expense", "medicalPhase")}>Medical / care phase</Button>
-          <Button size="sm" onClick={() => onAdd("expense", "oneTimeCost")}>One-time cost</Button>
+          <Button size="sm" onClick={() => onAdd("expense", "medicalPhase")}><Icon name="medical" size={15} />Medical / care phase</Button>
+          <Button size="sm" onClick={() => onAdd("expense", "oneTimeCost")}><Icon name="once" size={15} />One-time cost</Button>
           <Button onClick={() => pickTextFile("text/csv,.csv", (text) => {
             const { items, problem } = readSpending(text, settings.currentYear);
             if (problem) onProblem(problem);
@@ -171,8 +171,8 @@ export function PartView({ part, plan, onAdd, onEdit, onAddSpending, onProblem, 
         <div className="pmw-actions">
           <AddButton onClick={() => onAdd("asset")}>Add something you own</AddButton>
           <AddButton onClick={() => onAdd("liability")}>Add a debt</AddButton>
-          <Button size="sm" onClick={() => onAdd("asset", "overseasAsset")}>Overseas asset</Button>
-          <Button size="sm" onClick={() => onAdd("asset", "futurePurchase")}>Future purchase</Button>
+          <Button size="sm" onClick={() => onAdd("asset", "overseasAsset")}><Icon name="globe" size={15} />Overseas asset</Button>
+          <Button size="sm" onClick={() => onAdd("asset", "futurePurchase")}><Icon name="flag" size={15} />Future purchase</Button>
         </div>
       </Page>
     );

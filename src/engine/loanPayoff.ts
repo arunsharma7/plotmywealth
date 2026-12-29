@@ -21,7 +21,8 @@ export function linkedSellYear(loan: { id?: string }, plan: PayoffPlan): number 
   if (!loan.id) return undefined;
   let earliest: number | undefined;
   for (const asset of plan.realAssets) {
-    if (asset.sellYear === undefined) continue;
+    // A sale year before the purchase year never happens: runProjection skips an asset it does not own yet.
+    if (asset.sellYear === undefined || asset.sellYear < asset.purchaseYear) continue;
     if (!loansOn(asset, plan as PlanData).some((item) => item.id === loan.id)) continue;
     if (earliest === undefined || asset.sellYear < earliest) earliest = asset.sellYear;
   }

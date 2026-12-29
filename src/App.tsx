@@ -160,6 +160,13 @@ function WorkbenchApp() {
     setInspector({ kind: "year", year });
   }, [setInspector]);
 
+  // A timeline pin opens the item on the page that owns it, with its panel ready.
+  const openTimelineItem = useCallback((itemType: EditableItemType, itemId: string) => {
+    const on = ITEM_PAGE[itemType];
+    setInspector({ kind: "item", itemType, itemId }, on);
+    if (on !== page) setPath(on);
+  }, [page, setInspector, setPath]);
+
   // Global keyboard shortcuts: Cmd/Ctrl+K, Z, Shift+Z, S, Esc
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -453,7 +460,7 @@ function WorkbenchApp() {
         )}
         {(PLAN_PAGES as readonly PageId[]).includes(page) && (
           <PlanLayout page={page} plan={plan} onGo={go}>
-            {page === "plan" && <PlanView plan={plan} snapshots={snapshots} selectedYear={selectedYear} onSelectYear={openYear} onGo={go} />}
+            {page === "plan" && <PlanView plan={plan} snapshots={snapshots} selectedYear={selectedYear} onSelectYear={openYear} onGo={go} onEditItem={openTimelineItem} />}
             {page === "you" && <YouView settings={plan.settings} onChange={setSettings} onGo={go} />}
             {(page === "income" || page === "spending" || page === "accounts" || page === "property" || page === "saving") && (
               <PartView
@@ -471,7 +478,7 @@ function WorkbenchApp() {
             )}
             {page === "assumptions" && <AssumptionsView plan={plan} onChange={setSettings} />}
             {page === "abroad" && <AbroadView plan={plan} snapshots={snapshots} simulation={simulation} onChange={setSettings} />}
-            {page === "milestones" && <MilestonesView snapshots={snapshots} settings={plan.settings} plan={plan} onChange={setSettings} onUpdatePlan={store.updatePlan} onSelectYear={openYear} />}
+            {page === "milestones" && <MilestonesView snapshots={snapshots} settings={plan.settings} plan={plan} onChange={setSettings} onUpdatePlan={store.updatePlan} onSelectYear={openYear} onGo={go} onEditItem={openTimelineItem} />}
           </PlanLayout>
         )}
         {page === "cash-flow" && (

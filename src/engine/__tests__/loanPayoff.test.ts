@@ -131,6 +131,13 @@ describe("estimateLoanPayoff", () => {
     expect(estimate).toEqual({ status: "sold", year: 2030 });
   });
 
+  it("ignores a linked sale year before the purchase year, as runProjection never sells then", () => {
+    const loan: Liability = { ...mortgage, linkedAssetId: "house" };
+    const plan = makePlan([loan], [{ ...house, purchaseYear: 2040, sellYear: 2035 }]);
+    expect(linkedSellYear(loan, plan)).toBeUndefined();
+    expect(loanPayoffSummary(loan, { currentYear: 2026, currentAge: 45 }, plan)).toBe("Paid off at age 74 (2055)");
+  });
+
   it("ignores a sellYear that is already past, as runProjection never sells then", () => {
     expect(estimateLoanPayoff(mortgage, 2026, { sellYear: 2020 })).toEqual({ status: "amortizes", year: 2055 });
     const loan: Liability = { ...mortgage, linkedAssetId: "house" };

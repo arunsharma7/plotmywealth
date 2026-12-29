@@ -37,10 +37,11 @@ The engine is pure, synchronous TypeScript with no DOM or React dependencies. It
 | `tax.ts` | `taxBill()`: federal income tax after the standard deduction, tax on gains, payroll tax and one flat state rate. `taxableSocialSecurity()` from IRS Publication 915 |
 | `rmd.ts` | IRS Uniform Lifetime Table (ages 72 to 120), `rmdStartAge(birthYear)` (73, or 75 if born in 1960 or later) and `calcRMD(priorYearEndBalance, age, birthYear)` |
 | `projection.ts` | The yearly engine: `simulatePlan(plan, marketFor)` runs a plan with any sequence of returns, and `runProjection(plan)` runs it with the expected ones |
-| `prepare.ts` | `preparePlan()` turns dates that follow an event (including the partner's retirement) or a named milestone (`settings.milestones`, in the owner's age) into years, and adds the account for leftover money. A milestone id that no longer resolves falls back to the item's plain years |
+| `prepare.ts` | `preparePlan()` turns dates that follow an event (`retirement`, `partnerRetirement` from `partnerRetirementAge`, or `medicare`) or a named milestone (`settings.milestones`, in the owner's age) into years on income, spending and saving rules (`startMilestoneId` / `endMilestoneId`), and adds the account for leftover money. A milestone id that no longer resolves falls back to the item's plain years |
 | `homeSale.ts` | `saleOf()` and `loansOn()`: price after costs, taxable gain after the home exclusion, and the loans that end with a sale |
+| `loanPayoff.ts` | `estimateLoanPayoff()` walks a loan month by month with the same steps as `payLoans`, including a payoff year or an earlier sale of a linked asset (`linkedSellYear()`), and `loanPayoffSummary()` gives the one-line age-and-year note shown in list rows |
 | `socialSecurity.ts` | `estimateSocialSecurity()`: a rough benefit from today's pay, by the formula of the year |
-| `firstPlan.ts` | `planFromAnswers()`: a whole plan from the five sentences a newcomer fills in |
+| `firstPlan.ts` | `planFromAnswers()`: a whole plan from the five sentences a newcomer fills in. Savings start as two boxes, 401(k)/IRA and cash/brokerage, with an optional four-bucket breakdown (adding Roth and separating brokerage from cash) when someone wants it |
 | `health.ts` | The tax credit for health cover before 65, Medicare premiums by income, and who needs cover in a year. `healthCoverStartAge()` is where employer cover ends; with `health.coverUntilBothRetire` on a joint plan it is the later of the two retirements, and the engine prices the premium at that age |
 | `afterTax.ts` | The tax still owed on savings after the last year, the one measure that every tax move is judged by |
 | `advice.ts` | Tries Roth conversions, early gains and withdrawal mixes, and says what each leaves after tax |

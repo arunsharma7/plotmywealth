@@ -87,6 +87,19 @@ export const GUIDES: readonly Guide[] = [
     next: [{ label: "Try another age", page: "what-if" }, { label: "Income", page: "income" }],
   },
   {
+    id: "life-events",
+    title: "Model life changes",
+    summary: "Partner retirement, mortgages, windfalls, medical costs and overseas assets",
+    keywords: "partner spouse milestone mortgage windfall inheritance one time medical care overseas foreign currency buy home",
+    parts: [
+      { title: "Two retirement ages", text: "Under You and timeline, each person can stop at their own age. On a joint plan, keep health cover until both have stopped so the employer cover lasts until the later retirement." },
+      { title: "Milestones and one-time events", text: "Add a milestone under Milestones for things like a child leaving home or a mortgage ending, then start or end pay, spending or saving at it. Windfalls, a new roof and a mortgage falling off are one-time items under Income or Spending." },
+      { title: "Medical costs climb faster", text: "Health costs often rise faster than other prices. Set a rate above inflation on a health expense, or add a medical or care phase for the ages it starts and ends. Enter the cost in today's dollars." },
+      { title: "Overseas assets and future buys", text: "Enter an overseas asset once in US dollars at today's rate, looked up for you or typed in by hand, and the plan keeps those dollars after that. A home or car you plan to buy later goes under Home and debts with its purchase year." },
+    ],
+    next: [{ label: "Milestones", page: "milestones" }, { label: "Spending", page: "spending" }, { label: "Home and debts", page: "property" }],
+  },
+  {
     id: "yearly",
     title: "Keep the plan up to date",
     summary: "Ten minutes, once a year",
