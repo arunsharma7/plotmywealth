@@ -7,7 +7,7 @@ import { OPENING_WORDS } from "../markets";
 
 const span = (from: number, to: number): string => (from === to ? `${from}` : `${from} to ${to}`);
 
-/** One future from the inside: the real years it runs through, and what they do to the savings. */
+/** One scenario from the inside: the real years it runs through, and what they do to the savings. */
 export function FutureCard({ plan, run, outcome, middle, onStep, onClose }: {
   plan: PlanData;
   /** Its place in the simulation, from 0. */
@@ -21,7 +21,7 @@ export function FutureCard({ plan, run, outcome, middle, onStep, onClose }: {
   const { stretches, years } = useMemo(() => futureOf(plan, run), [plan, run]);
   const { maxAge, badStart } = plan.settings;
   return (
-    <section className="pmw-future" aria-label="Inside one future">
+    <section className="pmw-future" aria-label="Inside one scenario">
       <div className="pmw-future-head" role="status">
         <h2 className="pmw-h2">
           {outcome.failedAge === null
@@ -31,12 +31,12 @@ export function FutureCard({ plan, run, outcome, middle, onStep, onClose }: {
         {outcome.opening && !badStart && <p className="pmw-small">Retirement begins with {OPENING_WORDS[outcome.opening].within}.</p>}
       </div>
       <TimeChart
-        label={`Savings in this future by age to ${maxAge}`}
+        label={`Savings in this scenario by age to ${maxAge}`}
         points={years}
         lines={[
-          { id: "this", label: "This future", color: "var(--series-forest)", values: years.map((year) => year.savings) },
+          { id: "this", label: "This scenario", color: "var(--series-forest)", values: years.map((year) => year.savings) },
           ...(middle.length === years.length
-            ? [{ id: "middle", label: "Middle future", color: "var(--ink)", values: middle.map((year) => year.p50), dash: "5 5" }]
+            ? [{ id: "middle", label: "Middle scenario", color: "var(--ink)", values: middle.map((year) => year.p50), dash: "5 5" }]
             : []),
         ]}
         height={220}

@@ -6,11 +6,11 @@ export const HISTORY = MARKET_YEARS;
 export const FIRST_YEAR = HISTORY[0].year;
 export const LAST_YEAR = HISTORY[HISTORY.length - 1].year;
 
-/** How many futures the plan itself meets, for the pages. */
+/** How many scenarios the plan itself meets, for the pages. */
 export const FUTURES = FULL_RUNS.toLocaleString("en-US");
 
 /** What a plan is tested against, for the middle of a sentence. */
-export const TESTED_AGAINST = `${FUTURES} futures built from real markets since ${FIRST_YEAR}`;
+export const TESTED_AGAINST = `${FUTURES} future scenarios built from real markets since ${FIRST_YEAR}`;
 
 const { highInflation, crash, crashYears, slump, bull } = OPENING_RULES;
 const whole = (value: number): string => formatPercent(value, 0);

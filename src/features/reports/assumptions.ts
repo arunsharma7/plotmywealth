@@ -17,7 +17,7 @@ export function assumptionLines({ settings, income, expenses, realAssets, accoun
   const span = (from: number, to: number): string => (from === to ? `at ${from}` : `from ${from} to ${to}`);
   const estate = settings.estate ?? {};
   const lines: [string, string | null][] = [
-    ["A future lasts when", settings.failWhen === "mustHaves" ? "Every must-have bill is paid in every year. Extras go unpaid first, and that isn't a miss" : "Every bill is paid in every year"],
+    ["A scenario lasts when", settings.failWhen === "mustHaves" ? "Every must-have bill is paid in every year. Extras go unpaid first, and that isn't a miss" : "Every bill is paid in every year"],
     ["Extras can shrink", expenses.some((item) => item.canShrink) ? "By a fifth, in retirement years when savings are more than 20% below what the plan expects" : null],
     ["Selling the home", settings.sellHouseIfNeeded && realAssets.some((item) => item.assetType === "house") ? "Only when the savings run out" : null],
     ["Prices rise", `${formatPercent(settings.inflationRate)} a year`],

@@ -66,8 +66,8 @@ export function WhatIfView({ plan, simulation, mix, onMix, editing, onSave, onUs
       title={score === null
         ? "Try a change"
         : same
-          ? <>Your plan lasts in <Mark>{score} of 100</Mark> futures. What if you changed it?</>
-          : <>{changes.length === 1 ? changes[0] : `With ${changes.length} changes`}, and it lasts in <Mark>{score} of 100</Mark> futures</>}
+          ? <>Your plan lasts in <Mark>{score} of 100</Mark> scenarios. What if you changed it?</>
+          : <>{changes.length === 1 ? changes[0] : `With ${changes.length} changes`}, and it lasts in <Mark>{score} of 100</Mark> scenarios</>}
       lead="Move something and the answer follows. Nothing changes in your plan until you say so."
     >
       {error && <div className="pmw-alert pmw-alert-danger" role="alert">{error}</div>}
@@ -84,12 +84,12 @@ export function WhatIfView({ plan, simulation, mix, onMix, editing, onSave, onUs
                   height={340}
                 />
               )
-              : <div className="pmw-chart-wait" role="status">Running 1,000 futures</div>}
+              : <div className="pmw-chart-wait" role="status">Running 1,000 scenarios</div>}
           </div>
           <Facts items={[
             { label: "Against your plan", value: same ? "–" : against(score, base), note: base === null ? undefined : `it lasts in ${base} of 100` },
             { label: "Spending in retirement", value: firstRetired ? roundCurrency(firstRetired.expenses + firstRetired.loanPayments) : "–", note: "a year, plus tax" },
-            { label: `Middle future at ${maxAge}`, value: last ? formatCompactCurrency(last.p50) : "–", note: "in savings" },
+            { label: `Middle scenario at ${maxAge}`, value: last ? formatCompactCurrency(last.p50) : "–", note: "in savings" },
           ]} />
         </div>
 
@@ -118,7 +118,7 @@ export function WhatIfView({ plan, simulation, mix, onMix, editing, onSave, onUs
         </section>
       </div>
       <Sources>
-        Every mix meets the first 1,000 of your plan's futures, so the difference comes from your change and not from luck. Treat a gap of 3 or less as a tie.
+        Every mix meets the first 1,000 of your plan's scenarios, so the difference comes from your change and not from luck. Treat a gap of 3 or less as a tie.
       </Sources>
     </Page>
   );

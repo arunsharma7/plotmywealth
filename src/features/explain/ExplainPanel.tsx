@@ -24,8 +24,8 @@ export function ExplainPanel({ topic, plan, snapshots }: {
     return (
       <div className="pmw-explain">
         <p>
-          We play your plan forward {FUTURES} times. Each time it runs through real years since {FIRST_YEAR}, about {STRETCH_YEARS} in a row
-          before it jumps to another time. So crashes, inflation and recoveries come the way they really did. A future counts as lasting when every bill is paid in every year to age {settings.maxAge}.
+          We test your plan in {FUTURES} future scenarios. Each one runs through real years since {FIRST_YEAR}, about {STRETCH_YEARS} in a row
+          before it jumps to another time. So crashes, inflation and recoveries come the way they really did. A scenario counts as lasting when every bill is paid in every year to age {settings.maxAge}.
           One short year is a miss, even if later years recover.
         </p>
         <Lines items={[
@@ -35,11 +35,11 @@ export function ExplainPanel({ topic, plan, snapshots }: {
           { id: "inflation", title: "Inflation", value: formatPercent(settings.inflationRate) },
         ]} />
         <p>
-          Every test uses the same {FUTURES} futures. So when your answer changes, it's because of your change and not
+          Every test uses the same {FUTURES} scenarios. So when your answer changes, it's because of your change and not
           luck. A different set could move it by 1 or 2 in 100, so treat small differences as a tie. Other versions of
           your plan meet only the first 1,000, where a gap of 3 or less in 100 is a tie.
         </p>
-        {settings.badStart && <p>Your plan is also set to retire into a bad start: its first ten years without work repeat 1965 to 1974 in every future.</p>}
+        {settings.badStart && <p>Your plan is also set to retire into a bad start: its first ten years without work repeat 1965 to 1974 in every scenario.</p>}
         <p>
           The ups and downs are history's, and the averages are your plan's own. The test knows nothing about today's
           market, and it can only reshuffle what has happened before, in the US.
@@ -115,7 +115,7 @@ export function ExplainPanel({ topic, plan, snapshots }: {
   if (topic === "openings") {
     return (
       <div className="pmw-explain">
-        <p>We sort every future by its first ten years of retirement, after inflation. These years decide most plans: money taken out after a fall isn't there for the recovery.</p>
+        <p>We sort every scenario by its first ten years of retirement, after inflation. These years decide most plans: money taken out after a fall isn't there for the recovery.</p>
         <Lines items={OPENINGS.map((id) => ({ id, title: OPENING_WORDS[id].name, meta: OPENING_WORDS[id].rule }))} />
         <p>High inflation is checked first, then a crash or slump, then a long bull. The groups come from what markets really did, so they are the same size whatever you own. Together they make up your answer.</p>
       </div>

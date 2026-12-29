@@ -67,7 +67,7 @@ export function CompareView({
     : verdict.kind === "waiting"
       ? "Comparing"
       : verdict.kind === "best"
-        ? <>{quote(verdict.name)} lasts most often, in <Mark>{verdict.score} of 100</Mark> futures</>
+        ? <>{quote(verdict.name)} lasts most often, in <Mark>{verdict.score} of 100</Mark> scenarios</>
         : <>{verdict.names.map(quote).join(" and ")} are <Mark>too close to call</Mark></>;
 
   // Lines share one age axis, so a plan that starts or ends elsewhere stays in the table only.
@@ -80,7 +80,7 @@ export function CompareView({
   return (
     <Page
       title={title}
-      lead="Every version meets the same 1,000 futures. Only what you changed is different."
+      lead="Every version meets the same 1,000 scenarios. Only what you changed is different."
       aside={(
         <section className="pmw-notes">
           <h2 className="pmw-h2">How to read this</h2>
@@ -113,7 +113,7 @@ export function CompareView({
           {onChart.length > 0
             ? (
               <TimeChart
-                label="Middle future of each version, savings by age"
+                label="Middle scenario of each version, savings by age"
                 points={onChart[0].simulated?.years ?? []}
                 lines={onChart.map((item) => {
                   const look = LOOKS[chosen.findIndex((entry) => entry.id === item.id)];
@@ -123,7 +123,7 @@ export function CompareView({
                 height={320}
               />
             )
-            : <div className="pmw-chart-wait" role="status">Running 1,000 futures for each</div>}
+            : <div className="pmw-chart-wait" role="status">Running 1,000 scenarios for each</div>}
           {items.length > onChart.length && onChart.length > 0 && <p className="pmw-small">A plan with another age or end is only in the table.</p>}
         </div>
       )}
@@ -184,7 +184,7 @@ export function CompareView({
       )}
       <div className="pmw-actions"><Button variant={versions.length === 0 ? "primary" : "secondary"} onClick={onNewVersion}>Make {versions.length === 0 ? "your own" : "another"} version</Button></div>
 
-      <Sources>Savings are the middle future in today's dollars. Tax is worked out with average returns.</Sources>
+      <Sources>Savings are the middle scenario in today's dollars. Tax is worked out with average returns.</Sources>
     </Page>
   );
 }

@@ -76,7 +76,7 @@ export function EstateView({ plan, snapshots, simulation, onSettings, onPlan, on
       lead={(
         <>
           {estate.total > 500 && `After the taxes below${stateUnknown ? ", but before any state estate tax," : ""} it is worth about ${roundCurrency(estate.worth)} to the people who inherit. `}
-          {lowQuarter !== undefined && `In 1 of 4 futures, ${lowQuarter < 500 ? "no savings are left" : `savings end at ${formatCompactCurrency(lowQuarter)} or less`}. `}
+          {lowQuarter !== undefined && `In 1 of 4 scenarios, ${lowQuarter < 500 ? "no savings are left" : `savings end at ${formatCompactCurrency(lowQuarter)} or less`}. `}
           All in today's dollars.
         </>
       )}
@@ -179,7 +179,7 @@ export function EstateView({ plan, snapshots, simulation, onSettings, onPlan, on
                 <p role="status" className={isRunning ? "pmw-stale" : undefined}>
                   {then === null || now === null
                     ? "Testing"
-                    : <>The money then lasts in <strong>{outOf100(then)} of 100</strong> futures, against {outOf100(now)} with both of you.</>}
+                    : <>The money then lasts in <strong>{outOf100(then)} of 100</strong> scenarios, against {outOf100(now)} with both of you.</>}
                 </p>
                 <div className="pmw-actions"><Button onClick={() => onVersion({ alone })}>Save as a version</Button></div>
               </>

@@ -31,7 +31,7 @@ export function ExampleChart() {
           <>
             <svg
               viewBox="0 0 100 100" preserveAspectRatio="none" role="img"
-              aria-label={`Example: savings grow to about ${formatCompactCurrency(stop.p50)} at ${retirementAge}, and are still there at ${maxAge} in the middle future`}
+              aria-label={`Example: savings grow to about ${formatCompactCurrency(stop.p50)} at ${retirementAge}, and are still there at ${maxAge} in the middle scenario`}
             >
               <path
                 d={`M${path(trace(years, (year) => year.p90, top))}L${path(trace(years, (year) => year.p10, top).reverse())}Z`}
@@ -51,7 +51,7 @@ export function ExampleChart() {
         <span style={{ left: `${stopX}%` }}><b>Stops work</b>{retirementAge}</span>
         <span><b>Later life</b>{maxAge}</span>
       </div>
-      <figcaption>An example. The line is savings in the middle of {FUTURES} futures, and the shading holds 8 in 10 of them.</figcaption>
+      <figcaption>An example. The line is savings in the middle of {FUTURES} future scenarios, and the shading holds 8 in 10 of them.</figcaption>
     </figure>
   );
 }

@@ -96,6 +96,6 @@ describe("a report without names", () => {
       expect(report(false), name).not.toContain(name);
     }
     expect(report(false)).toContain("Version 1");
-    expect(report(false)).toContain("A future lasts when");
+    expect(report(false)).toContain("A scenario lasts when");
   });
 });

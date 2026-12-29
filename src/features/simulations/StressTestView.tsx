@@ -23,7 +23,7 @@ export interface StressTestViewProps {
   plan: PlanData;
   simulation: SimulationResult;
   isRunning: boolean;
-  /** True while more futures are still being added to a first answer. */
+  /** True while more scenarios are still being added to a first answer. */
   isFilling: boolean;
   error: string | null;
   selectedYear: number | null;
@@ -46,7 +46,7 @@ const START_COLUMNS = [
 export function StressTestView({ plan, simulation, isRunning, isFilling, error, selectedYear, onSelectYear, onExplain, onGo }: StressTestViewProps) {
   const [mode, setMode] = useState<Mode>("simulated");
   const [picked, setPicked] = useState<OpeningId | null>(null);
-  /** The open square, and the run it stood for when it was pressed. More futures may move the squares, not the run. */
+  /** The open square, and the run it stood for when it was pressed. More scenarios may move the squares, not the run. */
   const [open, setOpen] = useState<{ square: number; run: number } | null>(null);
   const past = useSimulation(plan, { kind: "historical" });
   const events = useMemo(() => planEvents(plan), [plan]);
@@ -61,7 +61,7 @@ export function StressTestView({ plan, simulation, isRunning, isFilling, error, 
   const pastRuns = past.result.runs;
   const lasted = pastRuns.filter((run) => run.failedAge === null).length;
   const pastShare = pastRuns.length > 0 ? outOf100((lasted / pastRuns.length) * 100) : null;
-  // When the plan is set to retire into bad markets, every future begins the same way.
+  // When the plan is set to retire into bad markets, every scenario begins the same way.
   const openings = useMemo(() => (settings.badStart ? [] : openingRows(simulation)), [settings.badStart, simulation]);
   const opening = openings.some((row) => row.id === picked) ? picked : null;
   const weakest = score === null ? null : weakestOpening(openings, score);
@@ -80,7 +80,7 @@ export function StressTestView({ plan, simulation, isRunning, isFilling, error, 
   const title = problem
     ? "The test could not run"
     : mode === "simulated"
-      ? (score === null ? "Running the test" : <>In <Mark>{score} of 100</Mark> futures the money lasts to {maxAge}</>)
+      ? (score === null ? "Running the test" : <>In <Mark>{score} of 100</Mark> scenarios the money lasts to {maxAge}</>)
       : mode === "history"
         ? starts.length === 0
           ? "This plan is longer than our history"
@@ -90,7 +90,7 @@ export function StressTestView({ plan, simulation, isRunning, isFilling, error, 
           : top.high - top.low <= TIE ? "No single change moves this plan much" : <>{top.subject} <Mark>matters most</Mark></>;
 
   const lead = mode === "simulated"
-    ? <>Each square is one future, made of real stretches of markets since {FIRST_YEAR}. Press one to look inside. <Explained onClick={() => onExplain("success")}>How the futures are made</Explained></>
+    ? <>Each square is one future scenario, made of real stretches of markets since {FIRST_YEAR}. Press one to look inside. <Explained onClick={() => onExplain("success")}>How the scenarios are made</Explained></>
     : mode === "history"
       ? <>We replay it from every year since {FIRST_YEAR} that has enough history after it, with what stocks, bonds and prices really did. <Explained onClick={() => onExplain("market-history")}>Where the figures come from</Explained></>
       : "We move one input at a time and run the test again. A longer bar deserves more of your attention.";
@@ -103,7 +103,7 @@ export function StressTestView({ plan, simulation, isRunning, isFilling, error, 
         { id: "swing", title: "Yearly swing of stocks", meta: "Two years in three stay within this of the average", value: formatPercent(swingOf(marketsForPlan(settings)).stocks, 0) },
         { id: "inflation", title: "Inflation", value: formatPercent(settings.inflationRate) },
         { id: "fees", title: "Fees", value: formatPercent(settings.feeRate ?? 0) },
-        { id: "runs", title: "Futures", value: isFilling ? `${simulation.runs.length.toLocaleString("en-US")} so far` : FUTURES },
+        { id: "runs", title: "Scenarios", value: isFilling ? `${simulation.runs.length.toLocaleString("en-US")} so far` : FUTURES },
       ]} />
       <Button onClick={() => onGo("assumptions")}>Change assumptions</Button>
     </section>
@@ -115,7 +115,7 @@ export function StressTestView({ plan, simulation, isRunning, isFilling, error, 
       <h2 className="pmw-h2">Which number to trust</h2>
       <div className="pmw-note">
         <p>
-          {score !== null && pastShare !== null && `History says ${pastShare} of 100. Our ${FUTURES} futures say ${score} of 100. `}
+          {score !== null && pastShare !== null && `History says ${pastShare} of 100. Our ${FUTURES} scenarios say ${score} of 100. `}
           {stockReturn !== null && `Your mix of stocks and bonds grew by ${formatPercent(stockReturn)} a year after inflation since ${FIRST_YEAR}. We assume ${formatPercent(realReturn(settings, BOND_RETURN))} ahead.`}
         </p>
       </div>
@@ -145,7 +145,7 @@ export function StressTestView({ plan, simulation, isRunning, isFilling, error, 
           active={mode}
           onSelect={setMode}
           items={[
-            { id: "simulated", label: "Futures", short: "Futures" },
+            { id: "simulated", label: "Scenarios", short: "Scenarios" },
             { id: "history", label: "Real history", short: "History" },
             { id: "matters", label: "What matters most", short: "What matters" },
           ]}
@@ -178,19 +178,19 @@ export function StressTestView({ plan, simulation, isRunning, isFilling, error, 
                 </div>
                 <p className="pmw-small" role="status">
                   {opening
-                    ? `This page now shows only futures that begin with ${OPENING_WORDS[opening].within}. Press it again to see all of them.`
-                    : `${weakest ? `${OPENING_WORDS[weakest].name} is your weak spot. ` : ""}Press a row to see only those futures.`}
+                    ? `This page now shows only scenarios that begin with ${OPENING_WORDS[opening].within}. Press it again to see all of them.`
+                    : `${weakest ? `${OPENING_WORDS[weakest].name} is your weak spot. ` : ""}Press a row to see only those scenarios.`}
                 </p>
               </Section>
             )}
             <Facts items={[
-              { label: `Middle future at ${maxAge}`, value: formatCompactCurrency(last.p50), note: "in savings" },
+              { label: `Middle scenario at ${maxAge}`, value: formatCompactCurrency(last.p50), note: "in savings" },
               { label: "One in ten ends below", value: formatCompactCurrency(last.p10) },
               { label: "One in ten ends above", value: formatCompactCurrency(last.p90) },
               {
                 label: "Where it runs out",
                 value: failedAges.length > 0 ? `Around ${failedAges[failedAges.length >> 1]}` : "It doesn't",
-                note: failedAges.length > 0 ? `earliest at ${failedAges[0]}` : "in any of these futures",
+                note: failedAges.length > 0 ? `earliest at ${failedAges[0]}` : "in any of these scenarios",
               },
             ]} />
             <Section title="How much is left along the way" meta="Savings in today's dollars">
@@ -246,10 +246,10 @@ export function StressTestView({ plan, simulation, isRunning, isFilling, error, 
 
       <Sources>
         {mode === "simulated"
-          ? `Success means every bill is paid in every year. Another set of futures would move the result by up to 2 in 100${openings.length > 0 ? ", and one of the four starts by up to 4" : ""}, so treat small differences as a tie. ${DATA_CREDIT}`
+          ? `Success means every bill is paid in every year. Another set of scenarios would move the result by up to 2 in 100${openings.length > 0 ? ", and one of the four starts by up to 4" : ""}, so treat small differences as a tie. ${DATA_CREDIT}`
           : mode === "history"
             ? `The last column is what stocks returned after inflation in the ten years after retirement, the years that decide most plans. ${DATA_NOTE} ${DATA_CREDIT}`
-            : `Futures out of 100 that last to the end. The black line is your plan now, at ${score ?? "–"}. Lower Social Security follows the 2026 report of its trustees.`}
+            : `Scenarios out of 100 that last to the end. The black line is your plan now, at ${score ?? "–"}. Lower Social Security follows the 2026 report of its trustees.`}
       </Sources>
     </Page>
   );

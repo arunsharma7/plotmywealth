@@ -65,11 +65,11 @@ export function PlanReport({ plan, snapshots, simulation, contenders, parts, nam
       <h2 className="pmw-paper-title">
         {phrase ? <>The money lasts to {settings.maxAge} {phrase.before}{phrase.share}{phrase.after}</> : `A plan to age ${settings.maxAge}`}
       </h2>
-      <p>Work stops at {settings.retirementAge ?? 65}. Tested against {simulation.runs.length.toLocaleString("en-US")} futures built from real markets since {FIRST_YEAR}. All amounts are in the dollars of {settings.currentYear}.</p>
+      <p>Work stops at {settings.retirementAge ?? 65}. Tested against {simulation.runs.length.toLocaleString("en-US")} future scenarios built from real markets since {FIRST_YEAR}. All amounts are in the dollars of {settings.currentYear}.</p>
       {simulation.years.length > 0 && <FanChart label={`Range of savings by age, to ${settings.maxAge}`} data={simulation.years} events={events} height={280} />}
       <Facts items={[
         { label: "Savings today", value: formatCompactCurrency(plan.accounts.reduce((sum, account) => sum + account.startingBalance, 0)) },
-        { label: "When work stops", value: atRetirement ? formatCompactCurrency(atRetirement.p50) : "–", note: "in the middle future" },
+        { label: "When work stops", value: atRetirement ? formatCompactCurrency(atRetirement.p50) : "–", note: "in the middle scenario" },
         { label: "Retirement spending", value: retired ? roundCurrency(retired.expenses + retired.loanPayments) : "–", note: "a year, plus tax" },
         { label: "Tax over the plan", value: formatCompactCurrency(lifetimeTax) },
       ]} />

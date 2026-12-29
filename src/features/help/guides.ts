@@ -23,8 +23,8 @@ export const GUIDES: readonly Guide[] = [
   {
     id: "answer",
     title: "Read your answer",
-    summary: "What “3 of 4 futures” means, and how much is enough",
-    keywords: "success rate monte carlo chance probability futures simulation 95",
+    summary: "What “3 of 4 scenarios” means, and how much is enough",
+    keywords: "success rate monte carlo chance probability futures scenarios simulation 95",
     parts: [
       { title: "What the number is", text: `The app runs your plan through ${TESTED_AGAINST}, some kind and some harsh. The answer is how many of them your money gets through to the last age in your plan.` },
       { title: "How much is enough", text: "There is no official line, so it's your choice. A lower number doesn't mean ruin: it means that you would have to change something along the way, such as spending less for a few years. A number near 100 can mean that you could spend more, or stop sooner." },
@@ -37,11 +37,11 @@ export const GUIDES: readonly Guide[] = [
     id: "openings",
     title: "How retirement can begin",
     summary: "Four kinds of start, and why the first ten years count most",
-    keywords: "regime definitions bear bull crash slump inflation sequence risk 1929 1973 2000 stress",
+    keywords: "futures scenarios regime definitions bear bull crash slump inflation sequence risk 1929 1973 2000 stress",
     parts: [
       { title: "Why ten years", text: "Early in retirement your savings are at their largest and have to last longest. Money you take out after a fall isn't there when markets recover, so a bad first ten years hurts more than the same years later on." },
       ...(["inflation", "slump", "bull", "ordinary"] as const).map((id) => ({ title: OPENING_WORDS[id].name, text: `${OPENING_WORDS[id].rule}.` })),
-      { title: "How a future is sorted", text: "The rules are tried in this order, and the first that fits wins. They look at the first ten years after work ends, after inflation, as markets really were. What you own doesn't change the groups, only how you come through them." },
+      { title: "How a scenario is sorted", text: "The rules are tried in this order, and the first that fits wins. They look at the first ten years after work ends, after inflation, as markets really were. What you own doesn't change the groups, only how you come through them." },
       { title: "What to do with it", text: "Look for the start that hurts your plan most on the Stress test page. For a crash, it helps to be able to spend less for a few years. For inflation, look at income that rises with prices, such as a later start of Social Security." },
       { title: "Where the years come from", text: `${DATA_CREDIT} ${DATA_NOTE}` },
     ],

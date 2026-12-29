@@ -54,7 +54,7 @@ describe("the run behind each square", () => {
   ];
   const whole: SimulationResult = { ...result(80), runs };
 
-  it("goes from the best future to the worst, with the color of its square", () => {
+  it("goes from the best scenario to the worst, with the color of its square", () => {
     const split = hundredOf(whole, 95, 45);
     const squares = squareRuns(whole, null, split);
     expect(squares).toHaveLength(100);

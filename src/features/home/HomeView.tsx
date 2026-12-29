@@ -121,7 +121,7 @@ export function HomeView({
         {simulation.years.length > 0
           ? (
             <FanChart
-              label={`Range of savings by age across ${FUTURES} futures, to age ${settings.maxAge}`}
+              label={`Range of savings by age across ${FUTURES} scenarios, to age ${settings.maxAge}`}
               data={simulation.years}
               events={events}
               selectedYear={selectedYear}
@@ -179,7 +179,7 @@ export function HomeView({
       )}
 
       {levers.length > 0 && !noSpending && (
-        <Section title={secure ? "What you could afford" : "What would help most"} meta="Futures out of 100 that last">
+        <Section title={secure ? "What you could afford" : "What would help most"} meta="Scenarios out of 100 that last">
           <div className="pmw-levers">
             {levers
               .map((lever, index) => ({ lever, to: leverResults[index] ? successOf(leverResults[index]) : null }))
@@ -204,7 +204,7 @@ export function HomeView({
       )}
 
       <Sources>
-        The best and worst tenth of futures lie outside the chart.
+        The best and worst tenth of scenarios lie outside the chart.
         Tax uses the 2027 federal rules.
       </Sources>
     </Page>

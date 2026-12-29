@@ -153,7 +153,7 @@ Two settings test bad luck and work in every mode. `badStart` replaces the first
 2. **Level:** each year's own inflation is taken out and the plan's is put in. Then stocks and bonds are moved so that they compound at the plan's own averages. History gives the ups and downs, never the average.
 3. **Openings:** `openings.ts` sorts each future by its first ten years of retirement: high inflation, crash or slump, long bull, or ordinary. The first rule that fits wins. It looks at what really happened, with a fixed mix, so the shares don't depend on what the plan holds. The four groups add up to the headline.
 
-The words for it are in `src/features/markets.ts`.
+The words for it are in `src/features/markets.ts`. The pages call a future a scenario.
 
 The plan itself meets 5,000 futures (`FULL_RUNS`). The worker sends an answer after the first 1,000 and a fuller one at the end. Other versions of the plan, such as levers and mixes, meet only the first 1,000, and `inStepWith()` moves their score by what the other 4,000 changed for the plan. So a version without changes always shows the plan's own score.
 
