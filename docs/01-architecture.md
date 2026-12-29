@@ -53,6 +53,8 @@ The engine is pure, synchronous TypeScript with no DOM or React dependencies. It
 | `random.ts` | A small seeded random source, so the same plan always gives the same answer |
 | `monteCarlo.ts` | `runMonteCarloSimulation(plan, numRuns?)`: 1,000 futures with random yearly returns |
 | `marketHistory.ts` | Yearly stock returns, bond returns and consumer prices, with their sources: `HISTORICAL_RETURNS` from 1928 and `MARKET_YEARS` from 1900 to 2025 |
+| `realMarkets.ts` | `runRealMarketSimulation(plan, numRuns?)`: 1,000 futures made of stretches of real years |
+| `openings.ts` | The four ways retirement can begin, with their cut-offs |
 | `historical.ts` | `runHistoricalSimulation(plan)`: the plan replayed from every past year with enough history after it |
 | `levers.ts` | Changes that Home tries out, such as working longer or claiming Social Security later |
 | `display.ts` | Turns results into today's dollars. The engine itself works in the dollars of each year |
@@ -151,6 +153,14 @@ Each trial replaces the fixed return with:
 - Bond return: normal distribution `N(0.04, 0.05) × bondAllocation`
 
 The random source is seeded and every plan gets the same markets, so a change in the result comes from the plan and not from luck.
+
+### Real market model
+
+`realMarkets.ts` builds a future from `MARKET_YEARS` instead of random numbers:
+
+1. **Stretches:** it starts at a random year since 1900 and goes on year by year, with a 1 in 10 chance each year of jumping to another random year. So stocks, bonds and inflation of a year stay together, and so do crashes and recoveries.
+2. **Level:** each year's own inflation is taken out and the plan's is put in. Then stocks and bonds are moved so that they compound at the plan's own averages. History gives the ups and downs, never the average.
+3. **Openings:** `openings.ts` sorts each future by its first ten years of retirement: high inflation, crash or slump, long bull, or ordinary. The first rule that fits wins. It looks at what really happened, with a fixed mix, so the shares don't depend on what the plan holds. The four groups add up to the headline.
 
 ### Historical model
 

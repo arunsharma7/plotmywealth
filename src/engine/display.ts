@@ -1,5 +1,5 @@
 import type { PlanSettings, YearlySnapshot } from "../types";
-import type { SimulationResult } from "./percentiles";
+import type { SimulationResult, SimulationYear } from "./percentiles";
 
 /** What a dollar of a later year is worth in the plan's first year. */
 export function todayFactor(settings: PlanSettings, year: number): number {
@@ -26,11 +26,13 @@ export function simulationToday(result: SimulationResult, settings: PlanSettings
   const last = result.years.at(-1);
   if (!last) return result;
   const end = todayFactor(settings, last.year);
+  const toToday = (years: readonly SimulationYear[]): SimulationYear[] => years.map(({ successRate, ...year }) => ({
+    ...scale(year, todayFactor(settings, year.year)),
+    successRate,
+  }));
   return {
-    years: result.years.map(({ successRate, ...year }) => ({
-      ...scale(year, todayFactor(settings, year.year)),
-      successRate,
-    })),
+    years: toToday(result.years),
     runs: result.runs.map((run) => ({ ...run, endSavings: run.endSavings * end })),
+    ...(result.openings ? { openings: result.openings.map((item) => ({ ...item, years: toToday(item.years) })) } : {}),
   };
 }

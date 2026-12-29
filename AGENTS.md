@@ -29,7 +29,7 @@ Notes for anyone who changes the code, people and coding agents alike. Open only
 | Path | What |
 | --- | --- |
 | `src/types/index.ts` | Core `PlanData`, settings, accounts, and snapshot types |
-| `src/engine/` | Pure projection engine: `rules/` (tax figures by year), `tax.ts`, `rmd.ts`, `projection.ts`, `monteCarlo.ts`, `marketHistory.ts`, `historical.ts`, `levers.ts`, `display.ts`, plus the worker |
+| `src/engine/` | Pure projection engine: `rules/` (tax figures by year), `tax.ts`, `rmd.ts`, `projection.ts`, `monteCarlo.ts`, `realMarkets.ts`, `openings.ts`, `marketHistory.ts`, `historical.ts`, `levers.ts`, `display.ts`, plus the worker |
 | `src/storage/` | Storage adapters (`adapter.ts`, `pocketbase.ts`), plans without an account (`visit.ts`, `kept.ts`) and versioned `.json` import/export |
 | `src/state/` | Pure undo/redo history (`planHistory.ts`) and `usePlanStore.ts` |
 | `src/ui/` | Tokens (`tokens.css`), frame and page styles (`app.css`), `router.ts`, primitives (`components/`), and zero-dependency SVG charts (`charts/`) |
