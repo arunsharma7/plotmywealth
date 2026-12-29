@@ -15,12 +15,12 @@ export function HundredFutures({ split, maxAge, picked = null, onPick }: Hundred
   const { lasting, late, early, splitAge } = split;
   const grid = useRef<HTMLDivElement>(null);
   const kinds = [
-    { id: "lasting", count: lasting, label: `Lasts to ${maxAge}` },
-    { id: "late", count: late, label: `Runs out from ${splitAge}` },
-    { id: "early", count: early, label: `Runs out before ${splitAge}` },
+    { id: "lasting", count: lasting, label: `Lasts to ${maxAge}`, many: `last to ${maxAge}` },
+    { id: "late", count: late, label: `Runs out at ${splitAge} or later`, many: `run out at ${splitAge} or later` },
+    { id: "early", count: early, label: `Runs out before ${splitAge}`, many: `run out before ${splitAge}` },
   ];
   const squares = kinds.flatMap((kind) => Array.from({ length: kind.count }, () => kind));
-  const summary = `Of 100 futures, ${kinds.map((kind) => `${kind.count} ${kind.label.toLowerCase()}`).join(", ")}`;
+  const summary = `Of 100 futures, ${kinds.map((kind) => `${kind.count} ${kind.many}`).join(", ")}`;
 
   // One stop for the Tab key, and arrows from square to square.
   const move = (event: KeyboardEvent<HTMLDivElement>) => {

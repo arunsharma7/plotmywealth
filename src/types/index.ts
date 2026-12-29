@@ -124,7 +124,7 @@ export interface CashFlowPriority {
 
 export type PlanGuess = "socialSecurity" | "returns" | "spending" | "accounts";
 
-/** What health cover costs after work ends. Missing parts are left out of the plan. */
+/** What health coverage costs after work ends. Missing parts are left out of the plan. */
 export interface HealthCover {
   /** Full price a year for one person at the age work ends, before any credit, in today's dollars. It rises with age after that. Zero or missing leaves it out. */
   premium?: number;
@@ -147,9 +147,9 @@ export interface LifeAbroad {
   /** Code of the money there, such as EUR, and what one unit costs in dollars. Only for showing amounts. */
   currency?: string;
   rate?: number;
-  /** Health cover there before 65, a year each at the age work ends. Missing means the plan's own full price in the US. */
+  /** Health coverage there before 65, a year each at the age work ends. Missing means the plan's own full price in the US. */
   healthCost?: number;
-  /** Health cover there from 65, a year each. Medicare mostly doesn't pay abroad. Missing means none. */
+  /** Health coverage there from 65, a year each. Medicare mostly doesn't pay abroad. Missing means none. */
   healthFrom65?: number;
   /** Some states go on taxing people who leave. Missing means that state tax ends. */
   keepsStateTax?: boolean;

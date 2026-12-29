@@ -80,7 +80,7 @@ export function CompareView({
   return (
     <Page
       title={title}
-      lead="Every version meets the same 1,000 markets. Only what you changed is different."
+      lead="Every version meets the same 1,000 futures. Only what you changed is different."
       aside={(
         <section className="pmw-notes">
           <h2 className="pmw-h2">How to read this</h2>

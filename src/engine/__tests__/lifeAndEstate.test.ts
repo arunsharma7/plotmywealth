@@ -53,7 +53,7 @@ describe("life abroad", () => {
   });
 });
 
-describe("health cover abroad", () => {
+describe("health coverage abroad", () => {
   const couple = { currentAge: 58, partnerAge: 58, retirementAge: 58, filingStatus: "marriedFilingJointly", health: { premium: 18_000 } } as const;
   const untouched = { country: "", fromAge: 58, livingCost: 1, extraTax: 0 };
   const cover = (plan: PlanData, age: number) => at(plan, age).health;
@@ -76,7 +76,7 @@ describe("health cover abroad", () => {
       return years.at(-1)!.savings - years.reduce((sum, year) => sum + year.shortfall, 0);
     };
     expect(left({ ...low, abroad: untouched })).toBeLessThanOrEqual(left(low));
-    // Without a price for health cover or state tax, nothing at all changes.
+    // Without a price for health coverage or state tax, nothing at all changes.
     const bare = { ...couple, health: undefined };
     expect(today(withSettings({ ...bare, abroad: untouched }))).toEqual(today(withSettings(bare)));
   });

@@ -111,5 +111,5 @@ export function rankFactors(factors: readonly Factor[], results: readonly Simula
     .sort((a, b) => (b.high - b.low) - (a.high - a.low));
 }
 
-/** A gap this small can come from the random markets alone. */
+/** A gap this small can come from the set of futures alone. */
 export const TIE = 3;

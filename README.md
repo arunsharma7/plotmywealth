@@ -23,7 +23,7 @@ On both you can download a plan as a file and open it again later. If you add th
 
 ## Two examples
 
-The people are invented. The results are what the app showed in December 2026, with its own guesses for returns, inflation and Social Security left as they were. State tax and health cover before 65 weren't added, and both would lower the result. Yours will differ. The pictures are from before December 29, 2026, when the test used random markets, so their figures differ from the text.
+The people are invented. The results are what the app showed in December 2026, with its own guesses for returns, inflation and Social Security left as they were. State tax and health coverage before 65 weren't added, and both would lower the result. Yours will differ. The pictures are from before December 29, 2026, when the test used random markets, so their figures differ from the text.
 
 ### Maya and Leo, 45 and 43
 

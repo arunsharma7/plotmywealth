@@ -70,7 +70,7 @@ export function RothView({ plan, onGo, onUse, onVersion }: MoveHandlers & { plan
         <section className="pmw-notes">
           <h2 className="pmw-h2">Good to know</h2>
           <div className="pmw-note"><h3>Pay the tax from the brokerage</h3><p>The plan pays it from the first savings in your order. Paying it from the 401(k) itself before 59½ would add a penalty, and the plan counts that.</p></div>
-          <div className="pmw-note"><h3>It raises your income that year</h3><p>That can shrink the health credit before 65, and Medicare premiums two years later. Both count here once they're in your plan under Health cover.</p></div>
+          <div className="pmw-note"><h3>It raises your income that year</h3><p>That can shrink the health credit before 65, and Medicare premiums two years later. Both count here once they're in your plan under Health coverage.</p></div>
           <div className="pmw-note"><h3>Before 59½</h3><p>What you paid into a Roth can come out at any age. Converted money can after five years. Growth before then costs tax and a penalty, and the plan counts that.</p></div>
           <div className="pmw-note"><h3>Not counted</h3><p>A Roth has to be open for five years before its growth is free of tax, also after 59½.</p></div>
         </section>

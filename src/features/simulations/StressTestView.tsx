@@ -115,7 +115,7 @@ export function StressTestView({ plan, simulation, isRunning, isFilling, error, 
       <h2 className="pmw-h2">Which number to trust</h2>
       <div className="pmw-note">
         <p>
-          {score !== null && pastShare !== null && `History says ${pastShare} of 100. The simulation says ${score} of 100. `}
+          {score !== null && pastShare !== null && `History says ${pastShare} of 100. Our ${FUTURES} futures say ${score} of 100. `}
           {stockReturn !== null && `Your mix of stocks and bonds grew by ${formatPercent(stockReturn)} a year after inflation since ${FIRST_YEAR}. We assume ${formatPercent(realReturn(settings, BOND_RETURN))} ahead.`}
         </p>
       </div>
@@ -145,7 +145,7 @@ export function StressTestView({ plan, simulation, isRunning, isFilling, error, 
           active={mode}
           onSelect={setMode}
           items={[
-            { id: "simulated", label: "Simulated markets", short: "Simulated" },
+            { id: "simulated", label: "Futures", short: "Futures" },
             { id: "history", label: "Real history", short: "History" },
             { id: "matters", label: "What matters most", short: "What matters" },
           ]}
@@ -190,7 +190,7 @@ export function StressTestView({ plan, simulation, isRunning, isFilling, error, 
               {
                 label: "Where it runs out",
                 value: failedAges.length > 0 ? `Around ${failedAges[failedAges.length >> 1]}` : "It doesn't",
-                note: failedAges.length > 0 ? `earliest at ${failedAges[0]}` : "in any run of this test",
+                note: failedAges.length > 0 ? `earliest at ${failedAges[0]}` : "in any of these futures",
               },
             ]} />
             <Section title="How much is left along the way" meta="Savings in today's dollars">
@@ -207,7 +207,7 @@ export function StressTestView({ plan, simulation, isRunning, isFilling, error, 
             </Section>
           </>
         )
-        : <div className="pmw-chart-wait" role="status">Running 1,000 futures</div>)}
+        : <div className="pmw-chart-wait" role="status">Running the test</div>)}
 
       {mode === "history" && !problem && starts.length > 0 && (pastRuns.length > 0
         ? (

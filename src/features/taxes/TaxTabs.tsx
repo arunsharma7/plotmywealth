@@ -12,7 +12,7 @@ export function TaxTabs({ active, onGo }: { active: TaxPage; onGo: (page: PageId
       items={[
         { id: "taxes", label: "Overview" },
         { id: "roth", label: "Roth conversions", short: "Roth" },
-        { id: "health", label: "Health cover", short: "Health" },
+        { id: "health", label: "Health coverage", short: "Health" },
         { id: "gains", label: "Capital gains", short: "Gains" },
       ]}
     />

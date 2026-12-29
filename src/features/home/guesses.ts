@@ -26,7 +26,7 @@ export function guessLines(plan: PlanData): GuessLine[] {
       value: formatPercent(real), page: "assumptions",
     },
     spending: {
-      title: "Spending after you stop", meta: "The same as now. Add what will end, such as a home loan, and what will start, such as health cover",
+      title: "Spending after you stop", meta: "The same as now. Add what will end, such as a home loan, and what will start, such as health coverage",
       value: `${roundCurrency(plan.expenses.reduce((sum, item) => sum + item.amount, 0))} a year`, page: "spending",
     },
     accounts: {

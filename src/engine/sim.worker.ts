@@ -9,7 +9,7 @@ export type SimulationKind = "monteCarlo" | "historical";
 export interface SimulationWorkerRequest {
   id: number;
   kind: SimulationKind;
-  /** Every plan is run against the same markets. */
+  /** Every plan is run against the same futures. */
   plans: readonly PlanData[];
   /** Goes on to `FULL_RUNS` after the first answer. Only for one plan. */
   full?: boolean;

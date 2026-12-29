@@ -54,7 +54,7 @@ describe("the leanest year", () => {
   });
 });
 
-describe("health cover in a year's money", () => {
+describe("health coverage in a year's money", () => {
   it("is its own part, and both sides still add up", () => {
     const plan = getDefaultPlan();
     plan.settings.health = { premium: 11_000, medicare: true };

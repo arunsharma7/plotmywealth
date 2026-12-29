@@ -41,7 +41,7 @@ The engine is pure, synchronous TypeScript with no DOM or React dependencies. It
 | `homeSale.ts` | `saleOf()` and `loansOn()`: price after costs, taxable gain after the home exclusion, and the loans that end with a sale |
 | `socialSecurity.ts` | `estimateSocialSecurity()`: a rough benefit from today's pay, by the formula of the year |
 | `firstPlan.ts` | `planFromAnswers()`: a whole plan from the five sentences a newcomer fills in |
-| `health.ts` | The tax credit for health cover before 65, Medicare premiums by income, and who needs cover in a year |
+| `health.ts` | The tax credit for health coverage before 65, Medicare premiums by income, and who needs coverage in a year |
 | `afterTax.ts` | The tax still owed on savings after the last year, the one measure that every tax move is judged by |
 | `advice.ts` | Tries Roth conversions, early gains and withdrawal mixes, and says what each leaves after tax |
 | `life.ts` | `planAt(plan, age)`: the plan as it applies at one age, after a move abroad or the death of a partner |
@@ -73,7 +73,7 @@ All three modes use the same yearly steps and differ only in market returns. One
 3. **Loan payments:** twelve monthly payments with interest. Anything still owed in the payoff year is paid that year.
 4. **Required distributions:** prior year-end balance divided by the IRS factor, for tax-deferred accounts with `rmdType === "own"`. The money pays for spending first.
 5. **Savings (while working):** savings rules in priority order, cut back when income doesn't cover them. A 401(k) gets the employer match.
-6. **Health cover:** with a premium in Settings, each person from retirement until 65 pays it, less the credit for that year's income. With `health.medicare`, each person from 65 pays Part B, and more when income two years earlier was high.
+6. **Health coverage:** with a premium in Settings, each person from retirement until 65 pays it, less the credit for that year's income. With `health.medicare`, each person from 65 pays Part B, and more when income two years earlier was high.
 7. **Taxes:** federal income tax on pay, distributions, tax-deferred withdrawals and the taxable part of Social Security, less tax-deferred savings and the standard deduction. Gains and dividends of brokerage accounts are taxed at 0%, 15% or 20% on top of that. Pay also carries payroll tax. The state rate from Assumptions applies to taxable income without Social Security. Withdrawals from a tax-deferred account before age 59½ add the 10% penalty.
 8. **Roth conversion:** the yearly amount moves from tax-deferred accounts to the first Roth, or to one that `preparePlan()` adds, and counts as income.
 9. **Withdrawals:** when money is short, leftover cash goes first, then accounts. The amount includes the tax that the withdrawal causes, and any health credit that it takes away. Selling from a brokerage account takes out cost and gain in the same proportion.
@@ -126,7 +126,7 @@ The newest rules in the app are for 2027. Each figure in `src/engine/rules/2027.
 
 `settings.abroad` and `settings.alone` change every year from an age on. `planAt()` turns them into a plain plan for that year, so the rest of the engine doesn't know about them.
 
-- **Abroad:** all spending is multiplied by `livingCost` and by the drift of the dollar. State tax and the credit for health cover end, but cover still costs something: `healthCost` before 65, or the full US price until someone fills it in, and `healthFrom65` after that. The page names what ends and says so when cover has no cost. `extraTax` is one rate on all income, on top of US tax. There are no tax tables, treaties or credits of other countries.
+- **Abroad:** all spending is multiplied by `livingCost` and by the drift of the dollar. State tax and the credit for health coverage end, but coverage still costs something: `healthCost` before 65, or the full US price until someone fills it in, and `healthFrom65` after that. The page names what ends and says so when coverage has no cost. `extraTax` is one rate on all income, on top of US tax. There are no tax tables, treaties or credits of other countries.
 - **Alone:** single brackets, the larger of the Social Security payments, none of the partner's other income, and `spendingShare` of the spending. One Social Security amount for two people becomes two thirds of it. The year of the death already counts as single. Pages that show a limit, such as the room at the 0% rate or the end of the health credit, take it from `planAt()` for that year, because the limits of a couple no longer hold.
 
 ### Estate
@@ -170,7 +170,7 @@ Simulations run in a Web Worker, so the page stays free while someone types:
 1. The hook waits for a short pause in typing, then posts `{ id, kind, plans, full }` to `sim.worker.ts`.
 2. A newer edit ends the previous worker, so old work never competes with the latest plan.
 3. The last results stay on the page, dimmed, until the new ones arrive.
-4. Several plans are shared out over up to four workers, and all meet the same markets.
+4. Several plans are shared out over up to four workers, and all meet the same futures.
 5. Errors come back in the hook's `error` field.
 
 The worker imports the same pure engine modules as the tests.

@@ -6,6 +6,7 @@ import { AdviceNote, BrandMark, type Column, DataTable, Facts } from "../../ui/c
 import { compareRows, type Contender } from "../compare/rows";
 import { futuresPhrase } from "../home/phrases";
 import { SourceList } from "../explain/SourceList";
+import { FIRST_YEAR } from "../markets";
 import { ACCOUNT_LABELS } from "../plan/labels";
 import { planEvents } from "../planEvents";
 import { OwedNote } from "../taxes/AfterTaxNote";
@@ -64,7 +65,7 @@ export function PlanReport({ plan, snapshots, simulation, contenders, parts, nam
       <h2 className="pmw-paper-title">
         {phrase ? <>The money lasts to {settings.maxAge} {phrase.before}{phrase.share}{phrase.after}</> : `A plan to age ${settings.maxAge}`}
       </h2>
-      <p>Work stops at {settings.retirementAge ?? 65}. Tested against {simulation.runs.length.toLocaleString("en-US")} simulated markets. All amounts are in the dollars of {settings.currentYear}.</p>
+      <p>Work stops at {settings.retirementAge ?? 65}. Tested against {simulation.runs.length.toLocaleString("en-US")} futures built from real markets since {FIRST_YEAR}. All amounts are in the dollars of {settings.currentYear}.</p>
       {simulation.years.length > 0 && <FanChart label={`Range of savings by age, to ${settings.maxAge}`} data={simulation.years} events={events} height={280} />}
       <Facts items={[
         { label: "Savings today", value: formatCompactCurrency(plan.accounts.reduce((sum, account) => sum + account.startingBalance, 0)) },

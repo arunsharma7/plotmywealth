@@ -42,7 +42,7 @@ export function splitWork(count: number, processors = 2): [from: number, to: num
 }
 
 /**
- * Runs plans in Web Workers, all against the same markets. Pass a memoized `plans` array.
+ * Runs plans in Web Workers, all against the same futures. Pass a memoized `plans` array.
  * A newer request ends the previous one, so quick edits never block the page.
  */
 export function useSimulations(

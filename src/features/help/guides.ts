@@ -29,7 +29,7 @@ export const GUIDES: readonly Guide[] = [
       { title: "What the number is", text: `The app runs your plan through ${TESTED_AGAINST}, some kind and some harsh. The answer is how many of them your money gets through to the last age in your plan.` },
       { title: "How much is enough", text: "There is no official line, so it's your choice. A lower number doesn't mean ruin: it means that you would have to change something along the way, such as spending less for a few years. A number near 100 can mean that you could spend more, or stop sooner." },
       { title: "What it can't know", text: "It doesn't know your health, new laws or how you'd react to a crash. Two plans that differ by 3 in 100 or less are too close to call." },
-      { title: "What to do with it", text: "Look at what moves it most on the Stress test page, then try that on What if. One year more of work or a little less spending often does more than a better return." },
+      { title: "What to do with it", text: "Look at what moves it most on the Stress test page, then try that on What if. One more year of work or a little less spending often does more than a better return." },
     ],
     next: [{ label: "Stress test", page: "stress-test" }, { label: "What if", page: "what-if" }],
   },
@@ -50,15 +50,15 @@ export const GUIDES: readonly Guide[] = [
   {
     id: "before-65",
     title: "Stop work before 65",
-    summary: "Health cover, penalties and which savings to use",
+    summary: "Health coverage, penalties and which savings to use",
     keywords: "early retirement aca obamacare marketplace premium subsidy 59 penalty fire",
     parts: [
-      { title: "Health cover is the big one", text: `Medicare starts at 65. Until then you buy your own cover. A tax credit pays part of it while your income stays under four times the poverty line, which is ${formatFullCurrency(creditTop)} for one person in 2027. One dollar over it, and the credit is gone.` },
+      { title: "Health coverage is the big one", text: `Medicare starts at 65. Until then you buy your own. A tax credit pays part of it while your income stays under four times the poverty line, which is ${formatFullCurrency(creditTop)} for one person in 2027. One dollar over it, and the credit is gone.` },
       { title: "Income is not the same as spending", text: "Money from cash or from a Roth adds nothing to that income. From a brokerage account only the gain counts. A 401(k) counts in full." },
-      { title: "Early money can cost a penalty", text: "Taking money out of a 401(k) or IRA before 59½ mostly adds a 10% penalty. What you paid into a Roth IRA can come out at any age. The plan uses the free money first." },
-      { title: "Price the cover for the age you stop", text: "The same plan costs about twice as much at 60 as at 40. Enter the price for the age you stop, not today's." },
+      { title: "Early money can cost a penalty", text: "Taking money out of a 401(k) or IRA before 59½ usually adds a 10% penalty. What you paid into a Roth IRA can come out at any age. The plan uses money without a penalty first." },
+      { title: "Use the price for the age you stop", text: "The same insurance costs about twice as much at 60 as at 40. Enter the price for the age you stop, not today's." },
     ],
-    next: [{ label: "Health cover", page: "health" }, { label: "Withdrawals", page: "withdrawals" }],
+    next: [{ label: "Health coverage", page: "health" }, { label: "Withdrawals", page: "withdrawals" }],
   },
   {
     id: "roth",
@@ -66,7 +66,7 @@ export const GUIDES: readonly Guide[] = [
     summary: "When they help, and when they don't",
     keywords: "convert ira 401k ladder backdoor tax bracket",
     parts: [
-      { title: "What it is", text: "You move money from a 401(k) or IRA to a Roth and pay income tax on it that year. After that it grows free of tax, and you never have to take money out. People who inherit it do, mostly within ten years." },
+      { title: "What it is", text: "You move money from a 401(k) or IRA to a Roth and pay income tax on it that year. After that it grows free of tax, and you never have to take money out. People who inherit it do, usually within ten years." },
       { title: "When it helps", text: "When you pay a lower rate now than you would later. That is often between the end of work and the start of Social Security and required withdrawals." },
       { title: "When it doesn't", text: "When the rate is the same or lower later, it saves nothing. It can also cost you a health credit before 65, and higher Medicare premiums two years later." },
       { title: "Before you do it", text: "A conversion can't be undone. Converted money has to stay in the Roth for five years or until 59½ to come out without a penalty. Check the amount with a tax adviser." },
@@ -119,7 +119,7 @@ export const GUIDES: readonly Guide[] = [
     keywords: "estate inheritance will beneficiary death gift trust",
     parts: [
       { title: "Check the names first", text: "Retirement accounts and life insurance go to the person named on their form, whatever a will says. Check them after a marriage, a divorce or a birth." },
-      { title: "Not every dollar is worth the same", text: "Heirs pay income tax on a 401(k) or IRA as they take it out. Most have to empty it within ten years, which can push them into a higher bracket. A Roth mostly comes free of tax, and a house or brokerage account usually starts again from its value on that day." },
+      { title: "Not every dollar is worth the same", text: "Heirs pay income tax on a 401(k) or IRA as they take it out. Most have to empty it within ten years, which can push them into a higher bracket. A Roth usually comes free of tax, and a house or brokerage account usually starts again from its value on that day." },
       { title: "Estate tax is rare", text: `In 2027 one person can leave ${formatFullCurrency(estate.exclusion)} without federal estate tax. Some states start much lower, and Washington starts at $3,000,000.` },
       { title: "Gifts", text: `You can give ${formatFullCurrency(estate.yearlyGift)} to each person in 2027 without filing a form.` },
     ],

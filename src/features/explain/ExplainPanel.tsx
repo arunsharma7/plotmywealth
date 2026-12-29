@@ -35,9 +35,9 @@ export function ExplainPanel({ topic, plan, snapshots }: {
           { id: "inflation", title: "Inflation", value: formatPercent(settings.inflationRate) },
         ]} />
         <p>
-          The same {FUTURES} markets are used each time, so a change in the answer comes from your
-          change and not from luck. Another set of futures would move it by a few futures in 100, so treat small
-          differences as a tie. Other versions of your plan meet the first 1,000 of them, which is enough to compare.
+          Every test uses the same {FUTURES} futures. So when your answer changes, it's because of your change and not
+          luck. A different set could move it by 1 or 2 in 100, so treat small differences as a tie. Other versions of
+          your plan meet only the first 1,000, where a gap of 3 or less in 100 is a tie.
         </p>
         {settings.badStart && <p>Your plan is also set to retire into a bad start: its first ten years without work repeat 1965 to 1974 in every future.</p>}
         <p>
@@ -101,7 +101,7 @@ export function ExplainPanel({ topic, plan, snapshots }: {
     return (
       <div className="pmw-explain">
         <p>
-          Stocks are the S&amp;P 500 with dividends. Bonds are the yearly return of a 10-year US Treasury bond, price change
+          Stocks are the S&amp;P 500, and the indexes that came before it, with dividends. Bonds are the yearly return of a 10-year US Treasury bond, price change
           and interest together. We take real inflation out of each year and put your own inflation figure back in, so all
           amounts stay in today's dollars.
         </p>

@@ -138,7 +138,7 @@ export function WithdrawalsView({ plan, snapshots, simulation, onSelectYear, onS
         />
       )}
 
-      <Section title="How much to take each year" meta="Tested against the same markets">
+      <Section title="How much to take each year" meta="Tested against the same futures">
         <div className={tests.isRunning ? "pmw-stale" : undefined} aria-busy={tests.isRunning}>
           <div className="pmw-methods">
             {methods.map((method) => {

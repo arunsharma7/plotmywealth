@@ -118,7 +118,7 @@ export function WhatIfView({ plan, simulation, mix, onMix, editing, onSave, onUs
         </section>
       </div>
       <Sources>
-        Every mix meets the same 1,000 markets as your plan, so the difference comes from your change and not from luck. Treat a gap of 3 or less as a tie.
+        Every mix meets the first 1,000 of your plan's futures, so the difference comes from your change and not from luck. Treat a gap of 3 or less as a tie.
       </Sources>
     </Page>
   );

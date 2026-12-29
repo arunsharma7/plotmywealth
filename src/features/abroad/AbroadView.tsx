@@ -10,7 +10,7 @@ import { inMoneyOf } from "./money";
 
 const SOURCES = [
   { topic: "US tax while you live abroad", title: "IRS, US citizens and residents abroad", url: "https://www.irs.gov/individuals/international-taxpayers/us-citizens-and-resident-aliens-abroad", readOn: "2026-12-26" },
-  { topic: "Marketplace cover needs a home in the US", title: "HealthCare.gov, who can use the Marketplace", url: "https://www.healthcare.gov/quick-guide/eligibility/", readOn: "2026-12-26" },
+  { topic: "Marketplace coverage needs a home in the US", title: "HealthCare.gov, who can use the Marketplace", url: "https://www.healthcare.gov/quick-guide/eligibility/", readOn: "2026-12-26" },
   { topic: "Pay earned abroad, 2027", title: "IRS Revenue Procedure 2026-35, section 3.41", url: "https://www.irs.gov/pub/irs-drop/rp-26-35.pdf", readOn: "2026-12-26" },
   { topic: "Social Security outside the US", title: "Social Security Administration, Your Payments While You Are Outside the United States", url: "https://www.ssa.gov/pubs/EN-05-10137.pdf", readOn: "2026-12-26" },
   { topic: "Medicare outside the US", title: "Medicare.gov, coverage outside the United States", url: "https://www.medicare.gov/publications/11037-medicare-coverage-outside-the-united-states.pdf", readOn: "2026-12-26" },
@@ -49,7 +49,7 @@ export function AbroadView({ plan, snapshots, simulation, onChange }: {
     ...(settings.maxAge >= 65 && !abroad?.healthFrom65 ? ["from 65"] : []),
   ];
   const ends = [
-    ...(homePrice > 0 && before65 ? ["the US credit for health cover"] : []),
+    ...(homePrice > 0 && before65 ? ["the US credit for health coverage"] : []),
     ...(settings.stateTaxRate && !abroad?.keepsStateTax ? ["state tax"] : []),
   ];
   const percent = (value: number, onValue: (value: number) => void, min: number, max: number) => (
@@ -64,7 +64,7 @@ export function AbroadView({ plan, snapshots, simulation, onChange }: {
     >
       <Switch
         label="Move abroad"
-        description={abroad ? "Every page counts it. Turning it off forgets the figures below, and Undo brings them back." : `It starts with today's costs, your US price for health cover and no extra tax. ${homePrice > 0 || settings.stateTaxRate ? "The US credit for health cover and your state tax end at once." : "Nothing changes until you fill it in."}`}
+        description={abroad ? "Every page counts it. Turning it off forgets the figures below, and Undo brings them back." : `It starts with today's costs, your US price for health coverage and no extra tax. ${homePrice > 0 || settings.stateTaxRate ? "The US credit for health coverage and your state tax end at once." : "Nothing changes until you fill it in."}`}
         checked={abroad !== undefined}
         onChange={(on) => onChange({
           ...settings,
@@ -83,14 +83,14 @@ export function AbroadView({ plan, snapshots, simulation, onChange }: {
               },
               { label: "Tax there, on average", value: roundCurrency(yearly((year) => year.taxParts.abroad)), note: `a year, on top of ${roundCurrency(yearly((year) => year.taxes - year.taxParts.abroad))} in the US` },
               {
-                label: "Health cover there", value: hasCover ? roundCurrency(yearly((year) => year.health.premium)) : "None yet",
+                label: "Health coverage there", value: hasCover ? roundCurrency(yearly((year) => year.health.premium)) : "None yet",
                 note: hasCover ? "a year on average, included in spending" : "Fill in its cost below",
               },
             ]} />
           </div>
           {ends.length > 0 && <p>With the move, {ends.join(" and ")} {ends.length > 1 ? "end" : "ends"}. That can move the answer before you change any figure.</p>}
           {uncovered.length > 0 && (
-            <div className="pmw-alert" role="note">The plan has no cost for health cover abroad {uncovered.join(" and ")}, so the answer may look better than it is.</div>
+            <div className="pmw-alert" role="note">The plan has no cost for health coverage abroad {uncovered.join(" and ")}, so the answer may look better than it is.</div>
           )}
           <Section title="Your figures">
             <div>
@@ -104,11 +104,11 @@ export function AbroadView({ plan, snapshots, simulation, onChange }: {
                 {percent(abroad.livingCost, (livingCost) => patch({ livingCost }), 1, 500)}
               </SettingRow>
               {before65 && (
-                <SettingRow title="Health cover there before 65, a year each" note={`At ${Math.max(retirementAge, settings.currentAge)}, when work ends. It rises with age like in the US${abroad.healthCost === undefined && homePrice > 0 ? ". This is your full US price until you change it" : ""}`}>
+                <SettingRow title="Health coverage there before 65, a year each" note={`At ${Math.max(retirementAge, settings.currentAge)}, when work ends. It rises with age like in the US${abroad.healthCost === undefined && homePrice > 0 ? ". This is your full US price until you change it" : ""}`}>
                   <NumberInput prefix="$" min={0} max={200_000} value={healthCost} onChange={(next) => patch({ healthCost: next })} />
                 </SettingRow>
               )}
-              <SettingRow title="Health cover there from 65, a year each" note={`Medicare mostly doesn't pay abroad${settings.health?.medicare ? ". The plan goes on charging your Medicare premiums" : ""}`}>
+              <SettingRow title="Health coverage there from 65, a year each" note={`Medicare usually doesn't pay abroad${settings.health?.medicare ? ". The plan goes on charging your Medicare premiums" : ""}`}>
                 <NumberInput prefix="$" min={0} max={200_000} value={abroad.healthFrom65 ?? 0} onChange={(next) => patch({ healthFrom65: next || undefined })} />
               </SettingRow>
               <SettingRow title="Extra tax there" note="On all income, on top of US tax and after any credit for it. Your own estimate">
@@ -148,8 +148,8 @@ export function AbroadView({ plan, snapshots, simulation, onChange }: {
           Another country may tax a Roth, which the US doesn't. Ask an adviser who works in both countries before you act on this one.
         </p>
         <p className="pmw-small">
-          US citizens and green card holders are taxed on income from everywhere, wherever they live, so US tax goes on. Cover from the health Marketplace ends when you move, and Medicare mostly doesn't pay for care abroad.
-          US citizens can mostly get Social Security abroad. It can't be sent to Cuba or North Korea, and mostly not to some countries of the former Soviet Union. For many people who aren't citizens it stops after six months away.
+          US citizens and green card holders are taxed on income from everywhere, wherever they live, so US tax goes on. Coverage from the health Marketplace ends when you move, and Medicare usually doesn't pay for care abroad.
+          US citizens can usually get Social Security abroad. It can't be sent to Cuba or North Korea, and usually not to some countries of the former Soviet Union. For many people who aren't citizens it stops after six months away.
         </p>
       </Section>
       <SourceList sources={SOURCES} />

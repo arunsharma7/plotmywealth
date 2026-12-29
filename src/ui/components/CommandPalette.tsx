@@ -80,14 +80,14 @@ export function CommandPalette({ open, commands, onClose }: CommandPaletteProps)
   };
 
   return (
-    <div className="pmw-palette-backdrop" onClick={handleClose} role="dialog" aria-modal="true" aria-label="Command palette">
+    <div className="pmw-palette-backdrop" onClick={handleClose} role="dialog" aria-modal="true" aria-label="Search">
       <div className="pmw-palette" onClick={(event) => event.stopPropagation()} onKeyDown={handleKeyDown}>
         <div className="pmw-palette-input-wrap">
           <input
             ref={inputRef}
             type="text"
             className="pmw-palette-input"
-            placeholder="Jump to view, add item, switch theme, export..."
+            placeholder="Search pages, guides and your plan"
             value={query}
             onChange={(event) => {
               setQuery(event.target.value);
@@ -98,7 +98,7 @@ export function CommandPalette({ open, commands, onClose }: CommandPaletteProps)
         </div>
         <div className="pmw-palette-list" role="listbox">
           {filtered.length === 0 ? (
-            <div className="pmw-palette-empty">No matching commands.</div>
+            <div className="pmw-palette-empty">Nothing has these words. Try just one.</div>
           ) : (
             filtered.map((item, index) => (
               <button

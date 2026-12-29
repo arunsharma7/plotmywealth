@@ -57,7 +57,7 @@ export function HomeView({
   const savingsToday = plan.accounts.reduce((sum, account) => sum + account.startingBalance, 0);
 
   const example = isExamplePlan(plan);
-  // Advice on made-up figures would only confuse.
+  // Advice on example data would only confuse.
   const guesses = guessLines(plan);
   const insights = example ? [] : planInsights(plan, snapshots, new Date().getFullYear()).map((item) => ({
     id: item.id,
@@ -97,7 +97,7 @@ export function HomeView({
       {example && (
         <div className="pmw-callout">
           <div>
-            <h2 className="pmw-h2">These are made-up figures, not yours</h2>
+            <h2 className="pmw-h2">This is example data, not yours</h2>
             <p className="pmw-small">
               A 35-year-old who earns $120,000 and spends $58,800 a year. Five short questions give you your own answer.
             </p>
@@ -121,7 +121,7 @@ export function HomeView({
         {simulation.years.length > 0
           ? (
             <FanChart
-              label={`Range of savings by age across ${FUTURES} simulated futures, to age ${settings.maxAge}`}
+              label={`Range of savings by age across ${FUTURES} futures, to age ${settings.maxAge}`}
               data={simulation.years}
               events={events}
               selectedYear={selectedYear}
@@ -141,7 +141,7 @@ export function HomeView({
                 height={380}
                 maxHeight={room}
               />
-              <span className="pmw-hidden" role="status">Running 1,000 futures</span>
+              <span className="pmw-hidden" role="status">Running the test</span>
             </>
           )}
       </div>
