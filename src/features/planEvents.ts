@@ -11,7 +11,18 @@ export function planEvents(original: PlanData): LifeEvent[] {
 
   const retirementAge = settings.retirementAge ?? 65;
   if (retirementAge > settings.currentAge) events.push({ age: retirementAge, label: "Retire" });
+  if (settings.partnerAge !== undefined && settings.partnerRetirementAge !== undefined) {
+    const partnerRetiresAtYourAge = settings.currentAge + (settings.partnerRetirementAge - settings.partnerAge);
+    if (partnerRetiresAtYourAge > settings.currentAge && partnerRetiresAtYourAge !== retirementAge) {
+      events.push({ age: partnerRetiresAtYourAge, label: "Partner retires", short: "Partner" });
+    }
+  }
   if (settings.currentAge < 65) events.push({ age: 65, label: "Medicare" });
+  for (const milestone of settings.milestones ?? []) {
+    if (milestone.age > settings.currentAge && milestone.age <= settings.maxAge) {
+      events.push({ age: milestone.age, label: milestone.name, short: milestone.name });
+    }
+  }
 
   const benefits = plan.income.filter((source) => source.incomeType === "socialSecurity");
   const start = benefits.length > 0

@@ -4,7 +4,7 @@ import { formatCompactCurrency, formatFullCurrency, formatPercent, roundCurrency
 import { Button, Icon, Lines, Mark, Page, Section, type LineItem } from "../../ui/components";
 import { pickTextFile } from "../../ui/files";
 import type { PageId } from "../pages";
-import type { EditableItemType } from "../types";
+import type { EditableItemType, ItemPreset } from "../types";
 import { ACCOUNT_LABELS, amountNow, INCOME_LABELS, loanPaymentsNow, ownedValue, owedNow, savedNow, whenLabel } from "./labels";
 import { readSpending } from "./spendingFile";
 import { loanPayoffSummary } from "../../engine";
@@ -12,7 +12,7 @@ import { loanPayoffSummary } from "../../engine";
 export interface PartViewProps {
   part: "income" | "spending" | "accounts" | "property" | "saving";
   plan: PlanData;
-  onAdd: (type: EditableItemType) => void;
+  onAdd: (type: EditableItemType, preset?: ItemPreset) => void;
   onEdit: (type: EditableItemType, id: string) => void;
   onAddSpending: (items: Expense[]) => void;
   onProblem: (message: string) => void;
@@ -47,7 +47,12 @@ export function PartView({ part, plan, onAdd, onEdit, onAddSpending, onProblem, 
         lead="Before tax, in today's dollars. Pay can end when you retire, so the two always move together."
       >
         <Lines items={lines} empty="No income yet." />
-        <div className="pmw-actions"><AddButton onClick={() => onAdd("income")}>Add income</AddButton></div>
+        <div className="pmw-actions">
+          <AddButton onClick={() => onAdd("income")}>Add income</AddButton>
+          <Button size="sm" onClick={() => onAdd("income", "partTime")}>Part-time work</Button>
+          <Button size="sm" onClick={() => onAdd("income", "windfall")}>One-time windfall</Button>
+          <Button size="sm" onClick={() => onAdd("income", "socialSecurity")}>Social Security</Button>
+        </div>
       </Page>
     );
   }
@@ -87,6 +92,8 @@ export function PartView({ part, plan, onAdd, onEdit, onAddSpending, onProblem, 
         ]} />
         <div className="pmw-actions">
           <AddButton onClick={() => onAdd("expense")}>Add spending</AddButton>
+          <Button size="sm" onClick={() => onAdd("expense", "medicalPhase")}>Medical / care phase</Button>
+          <Button size="sm" onClick={() => onAdd("expense", "oneTimeCost")}>One-time cost</Button>
           <Button onClick={() => pickTextFile("text/csv,.csv", (text) => {
             const { items, problem } = readSpending(text, settings.currentYear);
             if (problem) onProblem(problem);

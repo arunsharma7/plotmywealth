@@ -6,7 +6,7 @@ import type {
   PlanData,
   YearlySnapshot,
 } from "../types";
-import { agePrice, coverNeeds, creditLimit, medicarePremium, premiumCredit } from "./health";
+import { agePrice, coverNeeds, creditLimit, healthCoverStartAge, medicarePremium, premiumCredit } from "./health";
 import { loansOn, saleOf } from "./homeSale";
 import { BAD_START, HISTORICAL_RETURNS, inPlanTerms } from "./marketHistory";
 import { isAbroad, planAt } from "./life";
@@ -522,7 +522,7 @@ function runYear(
 
   // Health coverage depends on income, and so on the withdrawals that pay for it.
   const cover = coverNeeds(settings, age, partnerAge);
-  const pricedAt = Math.max(settings.retirementAge ?? 65, settings.currentAge);
+  const pricedAt = Math.max(healthCoverStartAge(settings), settings.currentAge);
   const away = isAbroad(settings, age);
   const from65 = away && isRetired ? countOver65(settings, age, partnerAge) * inYear(settings.abroad?.healthFrom65 ?? 0) : 0;
   const premium = cover.buying.reduce((sum, person) => sum + agePrice(person, pricedAt, rules), 0) * inYear(settings.health?.premium ?? 0) + from65;

@@ -75,7 +75,7 @@ export function planFromAnswers(answers: FirstAnswers, year: number, name = "My 
     for (const person of people) {
       income.push({
         ...common, id: `pay-${person.owner}`, incomeType: "salary", name: person.pay, owner: person.owner,
-        startYear: year, endEvent: "retirement", amount: pay,
+        startYear: year, endEvent: person.owner === "partner" ? "partnerRetirement" : "retirement", amount: pay,
       });
       const amount = estimateSocialSecurity(pay, person.age + retirementAge - age, year);
       if (amount > 0) {

@@ -1,6 +1,6 @@
 import { claimingFactor, datedYears, eventYear, loanPayoffSummary } from "../../engine";
 import type {
-  AccountType, CashFlowPriority, DefinedContributionAccount, Expense, IncomeSource, Liability, PlanData, PlanEvent, RealAsset,
+  AccountType, CashFlowPriority, DefinedContributionAccount, Expense, IncomeSource, Liability, PlanData, PlanEvent, PlanSettings, RealAsset,
 } from "../../types";
 import { Field, NumberInput, Segmented, Switch } from "../../ui/components";
 import { ACCOUNT_LABELS, INCOME_LABELS } from "../plan/labels";
@@ -51,28 +51,145 @@ const ownerOptions = (joint: boolean): readonly (readonly ["me" | "partner" | "j
 
 const isCouple = ({ settings }: PlanData): boolean => settings.partnerAge !== undefined || settings.filingStatus === "marriedFilingJointly";
 
-const isOnce = (item: Pick<IncomeSource | Expense, "startYear" | "endYear" | "startEvent" | "endEvent">): boolean =>
-  !item.startEvent && !item.endEvent && item.endYear !== undefined && item.endYear === item.startYear;
+const isOnce = (
+  item: Pick<IncomeSource | Expense, "startYear" | "endYear" | "startEvent" | "endEvent" | "startMilestoneId" | "endMilestoneId">,
+  settings: PlanSettings,
+): boolean => {
+  if (item.startEvent || item.endEvent) return false;
+  // Bound to a milestone that still exists, the resolved years decide — its raw years may coincide by chance.
+  // A deleted milestone no longer binds, so its plain years count again.
+  const bound = (id: string | undefined): boolean => id !== undefined && (settings.milestones ?? []).some((milestone) => milestone.id === id);
+  if (bound(item.startMilestoneId) || bound(item.endMilestoneId)) return false;
+  const { startYear, endYear } = datedYears(item, settings);
+  return endYear !== undefined && endYear === startYear;
+};
+
+type DatedItem = Pick<IncomeSource | Expense | CashFlowPriority,
+  "startYear" | "endYear" | "startEvent" | "endEvent" | "startMilestoneId" | "endMilestoneId"
+>;
+type MilestoneChoice = `milestone:${string}`;
+type StartChoice = "now" | "year" | PlanEvent | MilestoneChoice;
+type EndChoice = "never" | "year" | PlanEvent | MilestoneChoice;
+
+const MILESTONE_PREFIX = "milestone:";
+const isMilestoneChoice = (choice: string): choice is MilestoneChoice => choice.startsWith(MILESTONE_PREFIX);
+const milestoneChoiceId = (choice: MilestoneChoice) => choice.slice(MILESTONE_PREFIX.length);
+const isEventChoice = (choice: string): choice is PlanEvent =>
+  choice === "retirement" || choice === "partnerRetirement" || choice === "medicare";
+
+const milestoneChoices = (plan: PlanData): readonly (readonly [MilestoneChoice, string])[] =>
+  [...(plan.settings.milestones ?? [])]
+    .sort((a, b) => a.age - b.age)
+    .map((milestone) => [`${MILESTONE_PREFIX}${milestone.id}`, `${milestone.name} (age ${milestone.age})`] as const);
+
+const startChoices = (plan: PlanData): readonly (readonly [StartChoice, string])[] => [
+  ["now", "Now"],
+  ["retirement", "When you retire"],
+  ...(isCouple(plan) ? [["partnerRetirement", "When your partner retires"] as const] : []),
+  ["medicare", "At 65, with Medicare"],
+  ...milestoneChoices(plan),
+  ["year", "At an age"],
+];
+
+const endChoices = (plan: PlanData): readonly (readonly [EndChoice, string])[] => [
+  ["never", "Never"],
+  ["retirement", "When you retire"],
+  ...(isCouple(plan) ? [["partnerRetirement", "When your partner retires"] as const] : []),
+  ["medicare", "At 65, with Medicare"],
+  ...milestoneChoices(plan),
+  ["year", "Through an age"],
+];
+
+const milestoneExists = (id: string | undefined, settings: PlanSettings): boolean =>
+  id !== undefined && (settings.milestones ?? []).some((milestone) => milestone.id === id);
+
+const startChoiceOf = (item: DatedItem, settings: PlanSettings): StartChoice => {
+  // A deleted milestone is not among the options, so fall back the way datedYears does.
+  if (milestoneExists(item.startMilestoneId, settings)) return `${MILESTONE_PREFIX}${item.startMilestoneId}`;
+  if (item.startEvent) return item.startEvent;
+  return datedYears(item, settings).startYear <= settings.currentYear ? "now" : "year";
+};
+
+const endChoiceOf = (item: DatedItem, settings: PlanSettings): EndChoice => {
+  if (milestoneExists(item.endMilestoneId, settings)) return `${MILESTONE_PREFIX}${item.endMilestoneId}`;
+  if (item.endEvent) return item.endEvent;
+  return item.endYear === undefined ? "never" : "year";
+};
+
+/** What a start choice changes. Clamps an end date that would fall before the new start. */
+function startChanges(item: DatedItem, settings: PlanSettings, next: StartChoice): Partial<DatedItem> {
+  const { startYear: resolvedStartYear, endYear: resolvedEndYear } = datedYears(item, settings);
+  const clearMilestone = item.startMilestoneId === undefined ? {} : { startMilestoneId: undefined };
+  const clampEnd = (nextStartYear: number): Partial<DatedItem> =>
+    resolvedEndYear !== undefined && nextStartYear > resolvedEndYear
+      ? {
+          endEvent: undefined,
+          ...(item.endMilestoneId === undefined ? {} : { endMilestoneId: undefined }),
+          endYear: nextStartYear,
+        }
+      : {};
+  if (isMilestoneChoice(next)) {
+    const id = milestoneChoiceId(next);
+    const milestone = settings.milestones?.find((entry) => entry.id === id);
+    const nextStartYear = milestone === undefined ? item.startYear : settings.currentYear + milestone.age - settings.currentAge;
+    return { startMilestoneId: id, startEvent: undefined, ...clampEnd(nextStartYear) };
+  }
+  if (isEventChoice(next)) {
+    return { ...clearMilestone, startEvent: next, ...clampEnd(eventYear(next, settings)) };
+  }
+  const nextStartYear = next === "now" ? settings.currentYear : Math.max(resolvedStartYear, settings.currentYear + 1);
+  return { ...clearMilestone, startEvent: undefined, startYear: nextStartYear, ...clampEnd(nextStartYear) };
+}
+
+/** What an end choice changes. An end before the resolved start clamps to the start year, unbound. */
+function endChanges(item: DatedItem, settings: PlanSettings, next: EndChoice): Partial<DatedItem> {
+  const { startYear: resolvedStartYear, endYear: resolvedEndYear } = datedYears(item, settings);
+  const clearMilestone = item.endMilestoneId === undefined ? {} : { endMilestoneId: undefined };
+  const clampToStart: Partial<DatedItem> = { endEvent: undefined, endMilestoneId: undefined, endYear: resolvedStartYear };
+  if (isMilestoneChoice(next)) {
+    const id = milestoneChoiceId(next);
+    const milestone = settings.milestones?.find((entry) => entry.id === id);
+    const nextEndYear = milestone === undefined ? undefined : settings.currentYear + milestone.age - settings.currentAge - 1;
+    if (nextEndYear !== undefined && nextEndYear < resolvedStartYear) return clampToStart;
+    return { endMilestoneId: id, endEvent: undefined };
+  }
+  if (isEventChoice(next)) {
+    if (eventYear(next, settings) - 1 < resolvedStartYear) return clampToStart;
+    return { ...clearMilestone, endEvent: next };
+  }
+  if (next === "never") return { ...clearMilestone, endEvent: undefined, endYear: undefined };
+  return { ...clearMilestone, endEvent: undefined, endYear: Math.max(resolvedStartYear, resolvedEndYear ?? eventYear("retirement", settings)) };
+}
 
 /** Start and end. Each can be a year, or an event that it then follows. */
 function Dates({ item, plan, patch }: EditorProps<IncomeSource | Expense>) {
   const { settings } = plan;
-  type Start = "now" | "year" | PlanEvent;
-  type End = "never" | "year" | PlanEvent;
-  const oneTime = isOnce(item);
+  const oneTime = isOnce(item, settings);
   const isPartner = "owner" in item && item.owner === "partner" && settings.partnerAge !== undefined;
   const baseAge = isPartner ? settings.partnerAge! : settings.currentAge;
   const ageOf = (year: number) => baseAge + year - settings.currentYear;
   const yearOf = (age: number) => settings.currentYear + Math.round(age) - baseAge;
   const resolvedStartYear = datedYears(item, settings).startYear;
   const resolvedEndYear = datedYears(item, settings).endYear;
-  const start: Start = item.startEvent ?? (item.startYear <= settings.currentYear ? "now" : "year");
-  const end: End = item.endEvent ?? (item.endYear === undefined ? "never" : "year");
+  const start: StartChoice = startChoiceOf(item, settings);
+  const end: EndChoice = endChoiceOf(item, settings);
   const setStart = (nextStartYear: number) => patch({
+    ...(item.startEvent === undefined ? {} : { startEvent: undefined }),
+    ...(item.startMilestoneId === undefined ? {} : { startMilestoneId: undefined }),
     startYear: nextStartYear,
-    ...(resolvedEndYear !== undefined && nextStartYear > resolvedEndYear ? { endEvent: undefined, endYear: nextStartYear } : {}),
+    ...(resolvedEndYear !== undefined && nextStartYear > resolvedEndYear
+      ? {
+          endEvent: undefined,
+          ...(item.endMilestoneId === undefined ? {} : { endMilestoneId: undefined }),
+          endYear: nextStartYear,
+        }
+      : {}),
   });
-  const setEnd = (nextEndYear: number) => patch({ endYear: Math.max(resolvedStartYear, nextEndYear) });
+  const setEnd = (nextEndYear: number) => patch({
+    ...(item.endEvent === undefined ? {} : { endEvent: undefined }),
+    ...(item.endMilestoneId === undefined ? {} : { endMilestoneId: undefined }),
+    endYear: Math.max(resolvedStartYear, nextEndYear),
+  });
   return (
     <>
       <Field label="How often">
@@ -86,9 +203,20 @@ function Dates({ item, plan, patch }: EditorProps<IncomeSource | Expense>) {
             if (mode === "recurring" && !oneTime) return;
             if (mode === "once") {
               const year = Math.max(settings.currentYear, resolvedStartYear);
-              patch({ startEvent: undefined, endEvent: undefined, startYear: year, endYear: year, changeMode: "none", changeRate: undefined });
+              patch({
+                startEvent: undefined,
+                endEvent: undefined,
+                ...(item.startMilestoneId === undefined ? {} : { startMilestoneId: undefined }),
+                ...(item.endMilestoneId === undefined ? {} : { endMilestoneId: undefined }),
+                startYear: year, endYear: year, changeMode: "none", changeRate: undefined,
+              });
             } else {
-              patch({ endEvent: undefined, endYear: undefined });
+              patch({
+                endEvent: undefined,
+                ...(item.startMilestoneId === undefined ? {} : { startMilestoneId: undefined }),
+                ...(item.endMilestoneId === undefined ? {} : { endMilestoneId: undefined }),
+                endYear: undefined,
+              });
             }
           }}
         />
@@ -107,30 +235,15 @@ function Dates({ item, plan, patch }: EditorProps<IncomeSource | Expense>) {
       ) : (
         <>
           <div className="pmw-field-grid">
-            <Choice<Start>
+            <Choice<StartChoice>
               label="Starts" value={start}
-              options={[["now", "Now"], ["retirement", "When you retire"], ["medicare", "At 65, with Medicare"], ["year", "At an age"]]}
-              onChange={(next) => {
-                if (next === "retirement" || next === "medicare") {
-                  patch({ startEvent: next });
-                  return;
-                }
-                const nextStartYear = next === "now" ? settings.currentYear : Math.max(item.startYear, settings.currentYear + 1);
-                patch({
-                  startEvent: undefined,
-                  startYear: nextStartYear,
-                  ...(resolvedEndYear !== undefined && nextStartYear > resolvedEndYear ? { endEvent: undefined, endYear: nextStartYear } : {}),
-                });
-              }}
+              options={startChoices(plan)}
+              onChange={(next) => patch(startChanges(item, settings, next))}
             />
-            <Choice<End>
+            <Choice<EndChoice>
               label="Ends" value={end}
-              options={[["never", "Never"], ["retirement", "When you retire"], ["medicare", "At 65, with Medicare"], ["year", "Through an age"]]}
-              onChange={(next) => {
-                if (next === "retirement" || next === "medicare") patch({ endEvent: next });
-                else if (next === "never") patch({ endEvent: undefined, endYear: undefined });
-                else patch({ endEvent: undefined, endYear: Math.max(resolvedStartYear, item.endYear ?? eventYear("retirement", settings)) });
-              }}
+              options={endChoices(plan)}
+              onChange={(next) => patch(endChanges(item, settings, next))}
             />
           </div>
           {(start === "year" || end === "year") && (
@@ -204,7 +317,7 @@ export function AccountEditor({ item, plan, patch }: EditorProps<DefinedContribu
 export function IncomeEditor({ item, plan, patch }: EditorProps<IncomeSource>) {
   const { settings } = plan;
   const isBenefit = item.incomeType === "socialSecurity";
-  const oneTime = isOnce(item);
+  const oneTime = isOnce(item, settings);
   const firstAge = item.owner === "partner" ? settings.partnerAge ?? settings.currentAge : settings.currentAge;
   const claimAge = Math.min(70, Math.max(62, firstAge + item.startYear - settings.currentYear));
   return (
@@ -214,12 +327,43 @@ export function IncomeEditor({ item, plan, patch }: EditorProps<IncomeSource>) {
         onChange={(incomeType) => patch({
           incomeType,
           ...(incomeType === "socialSecurity"
-            ? { startEvent: undefined, endEvent: undefined, endYear: undefined, changeMode: "none", startYear: settings.currentYear + Math.max(0, 67 - firstAge) }
-            : incomeType === "salary" ? { endEvent: "retirement" } : {}),
+            ? {
+                startEvent: undefined, endEvent: undefined, endYear: undefined,
+                ...(item.startMilestoneId === undefined ? {} : { startMilestoneId: undefined }),
+                ...(item.endMilestoneId === undefined ? {} : { endMilestoneId: undefined }),
+                changeMode: "none", startYear: settings.currentYear + Math.max(0, 67 - firstAge),
+              }
+            : incomeType === "salary"
+              ? {
+                  endEvent: item.owner === "partner" ? "partnerRetirement" : "retirement",
+                  ...(item.startEvent === "retirement" || item.startEvent === "partnerRetirement"
+                    ? { startEvent: item.owner === "partner" ? "partnerRetirement" as const : "retirement" as const }
+                    : {}),
+                  ...(item.endMilestoneId === undefined ? {} : { endMilestoneId: undefined }),
+                }
+              : {}),
         })}
       />
       <TextField label="Name" value={item.name} onChange={(name) => patch({ name })} />
-      {isCouple(plan) && <Choice label="Whose it is" value={item.owner} options={ownerOptions(false) as readonly (readonly ["me" | "partner", string])[]} onChange={(owner) => patch({ owner })} />}
+      {isCouple(plan) && (
+        <Choice
+          label="Whose it is" value={item.owner}
+          options={ownerOptions(false) as readonly (readonly ["me" | "partner", string])[]}
+          onChange={(owner) => patch({
+            owner,
+            ...(item.incomeType === "salary"
+              ? {
+                  ...(item.endEvent === "retirement" || item.endEvent === "partnerRetirement"
+                    ? { endEvent: owner === "partner" ? "partnerRetirement" as const : "retirement" as const }
+                    : {}),
+                  ...(item.startEvent === "retirement" || item.startEvent === "partnerRetirement"
+                    ? { startEvent: owner === "partner" ? "partnerRetirement" as const : "retirement" as const }
+                    : {}),
+                }
+              : {}),
+          })}
+        />
+      )}
       <Money label={oneTime ? "Amount" : "Amount a year"} hint={isBenefit ? `At ${claimAge}, in today's dollars. Your statement on ssa.gov has your own figure` : "Before tax, in today's dollars"} value={item.amount} onChange={(amount) => patch({ amount })} />
       {isBenefit ? (
         <Field label="From age" hint="62 to 70. Moving it changes the amount too">
@@ -265,7 +409,7 @@ const CATEGORIES: readonly (readonly [Expense["category"], string])[] = [
 ];
 
 export function SpendingEditor({ item, plan, patch }: EditorProps<Expense>) {
-  const oneTime = isOnce(item);
+  const oneTime = isOnce(item, plan.settings);
   return (
     <>
       <TextField label="Name" value={item.name} onChange={(name) => patch({ name })} />
@@ -361,6 +505,10 @@ export function RuleEditor({ item, plan, patch }: EditorProps<CashFlowPriority>)
   const share = item.contributionType.startsWith("percent");
   const ageOf = (year: number) => settings.currentAge + year - settings.currentYear;
   const yearOf = (age: number) => settings.currentYear + Math.round(age) - settings.currentAge;
+  const resolvedStartYear = datedYears(item, settings).startYear;
+  const resolvedEndYear = datedYears(item, settings).endYear;
+  const start = startChoiceOf(item, settings);
+  const end = endChoiceOf(item, settings);
   return (
     <>
       <TextField label="Name" value={item.name} onChange={(name) => patch({ name })} />
@@ -382,26 +530,51 @@ export function RuleEditor({ item, plan, patch }: EditorProps<CashFlowPriority>)
             <NumberInput prefix={share ? undefined : "$"} suffix={share ? "%" : undefined} min={0} max={share ? 100 : undefined} value={item.contributionAmount} onChange={(next) => patch({ contributionAmount: next ?? 0 })} />
           </Field>
           <div className="pmw-field-grid">
-            <Field label="Start age" hint={`In ${item.startYear}`}>
+            <Choice<StartChoice>
+              label="Starts" value={start}
+              options={startChoices(plan)}
+              onChange={(next) => patch(startChanges(item, settings, next))}
+            />
+            <Choice<EndChoice>
+              label="Ends" value={end}
+              options={endChoices(plan)}
+              onChange={(next) => patch(endChanges(item, settings, next))}
+            />
+          </div>
+          <div className="pmw-field-grid">
+            <Field label="Start age" hint={`In ${resolvedStartYear}`}>
               <NumberInput
-                min={0} max={120} value={ageOf(item.startYear)}
+                min={0} max={120} value={ageOf(resolvedStartYear)}
                 onChange={(next) => {
                   if (next === undefined) return;
                   const nextStartYear = yearOf(next);
                   patch({
+                    ...(item.startEvent === undefined ? {} : { startEvent: undefined }),
+                    ...(item.startMilestoneId === undefined ? {} : { startMilestoneId: undefined }),
                     startYear: nextStartYear,
-                    ...(item.endYear !== undefined && nextStartYear > item.endYear ? { endYear: nextStartYear } : {}),
+                    ...(resolvedEndYear !== undefined && nextStartYear > resolvedEndYear
+                      ? {
+                          ...(item.endEvent === undefined ? {} : { endEvent: undefined }),
+                          ...(item.endMilestoneId === undefined ? {} : { endMilestoneId: undefined }),
+                          endYear: nextStartYear,
+                        }
+                      : {}),
                   });
                 }}
               />
             </Field>
-            <Field label="Last age" hint={item.endYear === undefined ? "Stops automatically when you retire" : `In ${item.endYear}`}>
+            <Field label="Last age" hint={resolvedEndYear === undefined ? "Stops automatically when you retire" : `In ${resolvedEndYear}`}>
               <NumberInput
-                optional min={ageOf(item.startYear)} max={120} value={item.endYear === undefined ? undefined : ageOf(item.endYear)}
+                optional min={ageOf(resolvedStartYear)} max={120} value={resolvedEndYear === undefined ? undefined : ageOf(resolvedEndYear)}
                 placeholder="Until you retire"
-                onChange={(next) => next === undefined
-                  ? patch({ endYear: undefined })
-                  : patch({ endYear: Math.max(item.startYear, yearOf(next)) })}
+                onChange={(next) => {
+                  const clearing = {
+                    ...(item.endEvent === undefined ? {} : { endEvent: undefined }),
+                    ...(item.endMilestoneId === undefined ? {} : { endMilestoneId: undefined }),
+                  };
+                  if (next === undefined) patch({ ...clearing, endYear: undefined });
+                  else patch({ ...clearing, endYear: Math.max(resolvedStartYear, yearOf(next)) });
+                }}
               />
             </Field>
           </div>
