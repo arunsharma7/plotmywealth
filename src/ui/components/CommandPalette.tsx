@@ -98,7 +98,7 @@ export function CommandPalette({ open, commands, onClose }: CommandPaletteProps)
         </div>
         <div className="pmw-palette-list" role="listbox">
           {filtered.length === 0 ? (
-            <div className="pmw-palette-empty">Nothing has these words. Try just one.</div>
+            <div className="pmw-palette-empty">No matches. Try a single word.</div>
           ) : (
             filtered.map((item, index) => (
               <button
