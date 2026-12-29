@@ -1,17 +1,16 @@
-import { REAL_MARKETS } from "../edition";
-import { DEFAULT_RUNS, FULL_RUNS, HISTORICAL_RETURNS, MARKET_YEARS, OPENING_RULES, type OpeningId } from "../engine";
+import { FULL_RUNS, MARKET_YEARS, OPENING_RULES, type OpeningId } from "../engine";
 import { formatPercent } from "../ui/charts";
 
 /** The real years behind the pages: their first and last, and how many. */
-export const HISTORY = REAL_MARKETS ? MARKET_YEARS : HISTORICAL_RETURNS;
+export const HISTORY = MARKET_YEARS;
 export const FIRST_YEAR = HISTORY[0].year;
 export const LAST_YEAR = HISTORY[HISTORY.length - 1].year;
 
 /** How many futures the plan itself meets, for the pages. */
-export const FUTURES = (REAL_MARKETS ? FULL_RUNS : DEFAULT_RUNS).toLocaleString("en-US");
+export const FUTURES = FULL_RUNS.toLocaleString("en-US");
 
 /** What a plan is tested against, for the middle of a sentence. */
-export const TESTED_AGAINST = REAL_MARKETS ? `${FUTURES} futures built from real markets since ${FIRST_YEAR}` : `${FUTURES} simulated markets`;
+export const TESTED_AGAINST = `${FUTURES} futures built from real markets since ${FIRST_YEAR}`;
 
 const { highInflation, crash, crashYears, slump, bull } = OPENING_RULES;
 const whole = (value: number): string => formatPercent(value, 0);

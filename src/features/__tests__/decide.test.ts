@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyChanges, factorsOf, getDefaultPlan, runHistoricalSimulation, runMonteCarloSimulation, runProjection, type SimulationResult } from "../../engine";
+import { applyChanges, factorsOf, getDefaultPlan, runHistoricalSimulation, runRealMarketSimulation, runProjection, type SimulationResult } from "../../engine";
 import { splitWork } from "../../engine/useSimulationWorker";
 import type { PlanData } from "../../types";
 import { compareRows, scoreOf, verdictOf, type Contender } from "../compare/rows";
@@ -106,7 +106,7 @@ describe("comparing", () => {
     const plan = getDefaultPlan();
     const later = applyChanges(plan, { retirementAge: 66 });
     const items = [
-      { ...contender("a", 0, plan), simulated: runMonteCarloSimulation(plan, 40), historical: runHistoricalSimulation(plan) },
+      { ...contender("a", 0, plan), simulated: runRealMarketSimulation(plan, 40), historical: runHistoricalSimulation(plan) },
       { ...contender("b", 0, later), simulated: undefined },
     ];
     const rows = compareRows(items);

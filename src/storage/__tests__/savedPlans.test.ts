@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { runHistoricalSimulation, runMonteCarloSimulation, runProjection } from "../../engine";
+import { runHistoricalSimulation, runRealMarketSimulation, runProjection } from "../../engine";
 import { EARLIER_ID, listKept, updateKept } from "../kept";
 import { LOCAL_STORAGE_KEY, parsePlanImport, serializePlanExport } from "../local";
 /** A plan as earlier versions of the app saved it. Never change the file: people have plans like this. */
@@ -27,7 +27,7 @@ describe("plans saved by earlier versions", () => {
     const years = runProjection(plan);
     expect(years).toHaveLength(45);
     expect(years.every((year) => Number.isFinite(year.netWorth) && year.taxes >= 0)).toBe(true);
-    expect(runMonteCarloSimulation(plan, 50).years).toHaveLength(45);
+    expect(runRealMarketSimulation(plan, 50).years).toHaveLength(45);
     expect(runHistoricalSimulation(plan).runs).toHaveLength(54);
     expect(plan).toEqual(JSON.parse(raw));
   });

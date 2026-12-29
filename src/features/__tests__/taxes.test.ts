@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { describeChanges, getDefaultPlan, isTaxDeferred, runMonteCarloSimulation, runProjection, RULES_2027, snapshotsToday } from "../../engine";
+import { describeChanges, getDefaultPlan, isTaxDeferred, runRealMarketSimulation, runProjection, RULES_2027, snapshotsToday } from "../../engine";
 import { moneyOf } from "../cashflow/money";
 import { costAt, coverYears, moreOrLess, signed, taxSteps } from "../taxes/taxes";
 
@@ -49,7 +49,7 @@ describe("the leanest year", () => {
   it("is spending, without the premiums that the plan adds", () => {
     const plan = getDefaultPlan();
     plan.settings.health = { premium: 11_000, medicare: true };
-    const { runs } = runMonteCarloSimulation(plan, 5);
+    const { runs } = runRealMarketSimulation(plan, 5);
     for (const run of runs) if (run.failedAge === null) expect(run.leanestYear).toBeCloseTo(58_800, 3);
   });
 });

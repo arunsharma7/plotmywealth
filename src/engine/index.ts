@@ -7,7 +7,6 @@ export * from "./health";
 export * from "./socialSecurity";
 export * from "./projection";
 export * from "./percentiles";
-export * from "./monteCarlo";
 export * from "./historical";
 export * from "./openings";
 export * from "./realMarkets";

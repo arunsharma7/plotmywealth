@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
-import { REAL_MARKETS } from "../../edition";
 import {
-  BOND_RETURN, BOND_SWING, EARLY_SOURCE, FIXED_RULES, HISTORY_SOURCES, marketsForPlan, OPENINGS, RULES_2027, STOCK_SWING, STRETCH_YEARS, swingOf,
+  BOND_RETURN, EARLY_SOURCE, FIXED_RULES, HISTORY_SOURCES, marketsForPlan, OPENINGS, RULES_2027, STRETCH_YEARS, swingOf,
 } from "../../engine";
 import type { PlanData, YearlySnapshot } from "../../types";
 import { formatPercent, roundCurrency } from "../../ui/charts";
@@ -20,14 +19,13 @@ export function ExplainPanel({ topic, plan, snapshots }: {
   const expected = settings.expectedReturn ?? 0.07;
 
   if (topic === "success") {
-    const swing = REAL_MARKETS ? swingOf(marketsForPlan(settings)) : { stocks: STOCK_SWING, bonds: BOND_SWING };
-    const average = REAL_MARKETS ? "Growth a year, compounded, and the usual swing" : "Average a year, and the usual swing";
+    const swing = swingOf(marketsForPlan(settings));
+    const average = "Growth a year, compounded, and the usual swing";
     return (
       <div className="pmw-explain">
         <p>
-          We play your plan forward {FUTURES} times. {REAL_MARKETS
-            ? `Each time it runs through real years since ${FIRST_YEAR}, about ${STRETCH_YEARS} in a row before it jumps to another time. So crashes, inflation and recoveries come the way they really did.`
-            : "Each time, every year gets its own random return for stocks and bonds."} A future counts as lasting when every bill is paid in every year to age {settings.maxAge}.
+          We play your plan forward {FUTURES} times. Each time it runs through real years since {FIRST_YEAR}, about {STRETCH_YEARS} in a row
+          before it jumps to another time. So crashes, inflation and recoveries come the way they really did. A future counts as lasting when every bill is paid in every year to age {settings.maxAge}.
           One short year is a miss, even if later years recover.
         </p>
         <Lines items={[
@@ -38,14 +36,13 @@ export function ExplainPanel({ topic, plan, snapshots }: {
         ]} />
         <p>
           The same {FUTURES} markets are used each time, so a change in the answer comes from your
-          change and not from luck. Another set of {REAL_MARKETS ? "futures" : "random markets"} would move it by a few futures in 100, so treat small
-          differences as a tie.{REAL_MARKETS && " Other versions of your plan meet the first 1,000 of them, which is enough to compare."}
+          change and not from luck. Another set of futures would move it by a few futures in 100, so treat small
+          differences as a tie. Other versions of your plan meet the first 1,000 of them, which is enough to compare.
         </p>
         {settings.badStart && <p>Your plan is also set to retire into a bad start: its first ten years without work repeat 1965 to 1974 in every future.</p>}
         <p>
-          {REAL_MARKETS
-            ? "The ups and downs are history's, and the averages are your plan's own. The test knows nothing about today's market, and it can only reshuffle what has happened before, in the US."
-            : "The test knows nothing about today's market. Real years are not random either: bad years can come in a row."}
+          The ups and downs are history's, and the averages are your plan's own. The test knows nothing about today's
+          market, and it can only reshuffle what has happened before, in the US.
         </p>
       </div>
     );
@@ -108,9 +105,9 @@ export function ExplainPanel({ topic, plan, snapshots }: {
           and interest together. We take real inflation out of each year and put your own inflation figure back in, so all
           amounts stay in today's dollars.
         </p>
-        {REAL_MARKETS && <p>{DATA_NOTE}</p>}
-        <SourceList sources={REAL_MARKETS ? [...HISTORY_SOURCES, EARLY_SOURCE] : HISTORY_SOURCES} />
-        {REAL_MARKETS && <p>{DATA_CREDIT}</p>}
+        <p>{DATA_NOTE}</p>
+        <SourceList sources={[...HISTORY_SOURCES, EARLY_SOURCE]} />
+        <p>{DATA_CREDIT}</p>
       </div>
     );
   }
