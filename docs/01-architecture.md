@@ -53,7 +53,8 @@ The engine is pure, synchronous TypeScript with no DOM or React dependencies. It
 | `random.ts` | A small seeded random source, so the same plan always gives the same answer |
 | `monteCarlo.ts` | `runMonteCarloSimulation(plan, numRuns?)`: 1,000 futures with random yearly returns |
 | `marketHistory.ts` | Yearly stock returns, bond returns and consumer prices, with their sources: `HISTORICAL_RETURNS` from 1928 and `MARKET_YEARS` from 1900 to 2025 |
-| `realMarkets.ts` | `runRealMarketSimulation(plan, numRuns?)`: 1,000 futures made of stretches of real years |
+| `realMarkets.ts` | `startRealMarkets(plan)`: futures made of stretches of real years, some at a time. `runRealMarketSimulation(plan, numRuns?)` does it in one go |
+| `future.ts` | `futureOf(plan, future)`: one of those futures from the inside, with its real years and the plan's way through them |
 | `openings.ts` | The four ways retirement can begin, with their cut-offs |
 | `historical.ts` | `runHistoricalSimulation(plan)`: the plan replayed from every past year with enough history after it |
 | `levers.ts` | Changes that Home tries out, such as working longer or claiming Social Security later |
@@ -164,6 +165,8 @@ The random source is seeded and every plan gets the same markets, so a change in
 
 `REAL_MARKETS` in `src/edition.ts` picks the model for the pages, and the history they show. It is on in the app and off in the public build, until it has been tried at home. The words for it are in `src/features/markets.ts`.
 
+The plan itself meets 5,000 futures (`FULL_RUNS`). The worker sends an answer after the first 1,000 and a fuller one at the end. Other versions of the plan, such as levers and mixes, meet only the first 1,000, and `inStepWith()` moves their score by what the other 4,000 changed for the plan. So a version without changes always shows the plan's own score.
+
 ### Historical model
 
 `marketHistory.ts` stores yearly total returns of the S&P 500 and of a 10-year US Treasury bond, and consumer prices, from 1928 to 2025. A trial starts in each year that has enough history after it, without wrapping around. Each year's return is taken after that year's real inflation and put on top of the plan's own inflation, so all amounts stay comparable.
@@ -174,7 +177,7 @@ The years from 1900 to 1927 come from Robert Shiller's monthly data. `scripts/ea
 
 Simulations run in a Web Worker, so the page stays free while someone types:
 
-1. The hook waits for a short pause in typing, then posts `{ id, kind, plans, runs }` to `sim.worker.ts`.
+1. The hook waits for a short pause in typing, then posts `{ id, kind, plans, realMarkets, full }` to `sim.worker.ts`.
 2. A newer edit ends the previous worker, so old work never competes with the latest plan.
 3. The last results stay on the page, dimmed, until the new ones arrive.
 4. Several plans are shared out over up to four workers, and all meet the same markets.

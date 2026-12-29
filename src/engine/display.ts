@@ -33,6 +33,7 @@ export function simulationToday(result: SimulationResult, settings: PlanSettings
   return {
     years: toToday(result.years),
     runs: result.runs.map((run) => ({ ...run, endSavings: run.endSavings * end })),
+    ...(result.firstSuccess === undefined ? {} : { firstSuccess: result.firstSuccess }),
     ...(result.openings ? { openings: result.openings.map((item) => ({ ...item, years: toToday(item.years) })) } : {}),
   };
 }

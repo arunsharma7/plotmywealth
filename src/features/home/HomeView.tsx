@@ -5,7 +5,7 @@ import type { PlanData, YearlySnapshot } from "../../types";
 import { FanChart, formatCompactCurrency, roundCurrency, TimeChart, useRoomBelow } from "../../ui/charts";
 import { Button, Explained, Facts, Lines, Mark, Notes, Page, Section, Sources } from "../../ui/components";
 import type { ExplainTopic } from "../explain/topics";
-import { TESTED_AGAINST } from "../markets";
+import { FUTURES, TESTED_AGAINST } from "../markets";
 import type { PageId } from "../pages";
 import { planEvents } from "../planEvents";
 import type { EditableItemType } from "../types";
@@ -45,7 +45,7 @@ export function HomeView({
   const secure = success !== null && success >= SECURE_RATE;
   const levers = useMemo(() => (secure ? roomLevers(plan) : saferLevers(plan)), [plan, secure]);
   const leverPlans = useMemo(() => levers.map((lever) => lever.plan), [levers]);
-  const { results: leverResults } = useSimulations(leverPlans);
+  const { results: leverResults } = useSimulations(leverPlans, { base: simulation });
   const events = useMemo(() => planEvents(plan), [plan]);
 
   const retirementAge = settings.retirementAge ?? 65;
@@ -121,7 +121,7 @@ export function HomeView({
         {simulation.years.length > 0
           ? (
             <FanChart
-              label={`Range of savings by age across 1,000 simulated futures, to age ${settings.maxAge}`}
+              label={`Range of savings by age across ${FUTURES} simulated futures, to age ${settings.maxAge}`}
               data={simulation.years}
               events={events}
               selectedYear={selectedYear}

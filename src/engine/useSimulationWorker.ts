@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { REAL_MARKETS } from "../edition";
 import type { PlanData } from "../types";
 import { simulationToday } from "./display";
-import { EMPTY_RESULT, type SimulationResult } from "./percentiles";
+import { EMPTY_RESULT, inStepWith, type SimulationResult } from "./percentiles";
 import type { SimulationKind, SimulationWorkerRequest, SimulationWorkerResponse } from "./sim.worker";
 
 export interface SimulationsState {
@@ -10,13 +10,24 @@ export interface SimulationsState {
   results: SimulationResult[];
   /** True while newer results are on their way. The last ones stay in `results` until then. */
   isRunning: boolean;
+  /** True while a first answer shows and more futures are still being added to it. */
+  isFilling: boolean;
   error: string | null;
+}
+
+export interface SimulationOptions {
+  kind?: SimulationKind;
+  /** Shows a first answer early, and goes on to many more futures. Only for a single plan. */
+  full?: boolean;
+  /** The plan these are versions of, so that their answers stay in step with its own. */
+  base?: SimulationResult;
 }
 
 interface Completed {
   plans: readonly PlanData[];
   kind: SimulationKind;
-  runs: number | undefined;
+  full: boolean;
+  more: boolean;
   results: SimulationResult[];
   error: string | null;
 }
@@ -37,8 +48,7 @@ export function splitWork(count: number, processors = 2): [from: number, to: num
  */
 export function useSimulations(
   plans: readonly PlanData[],
-  kind: SimulationKind = "monteCarlo",
-  runs?: number,
+  { kind = "monteCarlo", full = false, base }: SimulationOptions = {},
 ): SimulationsState {
   const [completed, setCompleted] = useState<Completed | null>(null);
   const started = useRef(false);
@@ -48,9 +58,9 @@ export function useSimulations(
     const workers: Worker[] = [];
     const stop = () => workers.forEach((worker) => worker.terminate());
 
-    const finish = (results: SimulationResult[], error: string | null) => {
-      stop();
-      setCompleted({ plans, kind, runs, error, results: results.map((item, i) => simulationToday(item, plans[i].settings)) });
+    const finish = (results: SimulationResult[], error: string | null, more = false) => {
+      if (!more) stop();
+      setCompleted({ plans, kind, full, more, error, results: results.map((item, i) => simulationToday(item, plans[i].settings)) });
     };
     const timer = setTimeout(() => {
       const all: SimulationResult[] = [];
@@ -61,12 +71,13 @@ export function useSimulations(
         workers.push(worker);
         worker.addEventListener("message", ({ data }: MessageEvent<SimulationWorkerResponse>) => {
           if (data.error) return finish([], data.error);
+          if (data.more) return finish(data.results, null, true);
           data.results.forEach((result, index) => { all[from + index] = result; });
           open -= 1;
           if (open === 0) finish(all, null);
         });
         worker.addEventListener("error", (event: ErrorEvent) => finish([], event.message || "The simulation stopped"));
-        const request: SimulationWorkerRequest = { id: 1, kind, plans: plans.slice(from, to), runs, realMarkets: REAL_MARKETS };
+        const request: SimulationWorkerRequest = { id: 1, kind, plans: plans.slice(from, to), realMarkets: REAL_MARKETS, full };
         worker.postMessage(request);
       }
     }, started.current ? START_DELAY_MS : 0);
@@ -76,20 +87,23 @@ export function useSimulations(
       clearTimeout(timer);
       stop();
     };
-  }, [plans, kind, runs]);
+  }, [plans, kind, full]);
 
-  const isCurrent = completed !== null && completed.plans === plans && completed.kind === kind && completed.runs === runs;
+  const isCurrent = completed !== null && completed.plans === plans && completed.kind === kind && completed.full === full;
   const usable = completed !== null && completed.kind === kind && completed.plans.length === plans.length;
+  const found = usable ? completed.results : null;
+  const results = useMemo(() => (found ?? []).map((result) => inStepWith(result, base)), [found, base]);
   return {
-    results: usable ? completed.results : [],
+    results,
     isRunning: plans.length > 0 && !isCurrent,
+    isFilling: isCurrent && completed.more,
     error: isCurrent ? completed.error : null,
   };
 }
 
-export function useSimulation(plan: PlanData, kind: SimulationKind = "monteCarlo", runs?: number) {
+export function useSimulation(plan: PlanData, options?: SimulationOptions) {
   const [plans, setPlans] = useState<readonly PlanData[]>(() => [plan]);
   if (plans[0] !== plan) setPlans([plan]);
-  const { results, isRunning, error } = useSimulations(plans, kind, runs);
-  return { result: results[0] ?? EMPTY_RESULT, isRunning, error };
+  const { results, isRunning, isFilling, error } = useSimulations(plans, options);
+  return { result: results[0] ?? EMPTY_RESULT, isRunning, isFilling, error };
 }

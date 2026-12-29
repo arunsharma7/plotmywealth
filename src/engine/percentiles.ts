@@ -41,6 +41,8 @@ export interface SimulationResult {
   runs: RunOutcome[];
   /** Only for futures made of real years. The counts add up to all runs. */
   openings?: OpeningResult[];
+  /** Success rate of the first futures, the ones that other versions of the plan meet. Only when there are more than those. */
+  firstSuccess?: number;
 }
 
 export const EMPTY_RESULT: SimulationResult = { years: [], runs: [] };
@@ -61,30 +63,70 @@ function leanestOf(run: readonly YearlySnapshot[], settings: PlanSettings): numb
   return Number.isFinite(least) ? Math.max(0, least) : 0;
 }
 
-/** Turns many runs of the same plan into yearly percentile bands and a success rate. */
-export function summarizeRuns(runs: YearlySnapshot[][], startYears?: readonly number[], settings?: PlanSettings): SimulationResult {
-  const firstRun = runs[0];
-  if (!firstRun || firstRun.length === 0) return EMPTY_RESULT;
+/**
+ * Takes in one run after the other and keeps only what the bands and the outcomes need, so that thousands of
+ * runs fit in the memory of a phone.
+ */
+export function collectRuns(settings?: PlanSettings) {
+  const savings: Float64Array[] = [];
+  const failedAt: number[] = [];
+  const outcomes: RunOutcome[] = [];
+  let frame: { age: number; year: number }[] = [];
 
-  const failedAt = runs.map((run) => run.findIndex((year) => year.shortfall > 0));
-  const years = firstRun.map(({ age, year }, index) => {
-    const savings = Float64Array.from(runs, (run) => run[index].savings).sort();
-    const percentile = (share: number): number => Math.round(savings[Math.floor(runs.length * share)]);
-    const lasting = failedAt.reduce((count, at) => count + (at < 0 || at > index ? 1 : 0), 0);
+  const bands = (which: readonly number[]): SimulationYear[] => (which.length === 0 ? [] : frame.map(({ age, year }, index) => {
+    const values = Float64Array.from(which, (run) => savings[run][index]).sort();
+    const percentile = (share: number): number => Math.round(values[Math.floor(which.length * share)]);
+    const lasting = which.reduce((count, run) => count + (failedAt[run] < 0 || failedAt[run] > index ? 1 : 0), 0);
     return {
       age, year,
       p10: percentile(0.10), p25: percentile(0.25), p50: percentile(0.50), p75: percentile(0.75), p90: percentile(0.90),
-      successRate: (lasting / runs.length) * 100,
+      successRate: (lasting / which.length) * 100,
     };
-  });
+  }));
 
   return {
-    years,
-    runs: runs.map((run, index) => ({
-      failedAge: failedAt[index] < 0 ? null : run[failedAt[index]].age,
-      endSavings: run[run.length - 1].savings,
-      ...(settings ? { leanestYear: leanestOf(run, settings) } : {}),
-      ...(startYears ? { startYear: startYears[index] } : {}),
-    })),
+    add(run: readonly YearlySnapshot[], extra: Partial<RunOutcome> = {}): void {
+      if (run.length === 0) return;
+      if (frame.length === 0) frame = run.map(({ age, year }) => ({ age, year }));
+      const failed = run.findIndex((year) => year.shortfall > 0);
+      savings.push(Float64Array.from(run, (year) => year.savings));
+      failedAt.push(failed);
+      outcomes.push({
+        failedAge: failed < 0 ? null : run[failed].age,
+        endSavings: run[run.length - 1].savings,
+        ...(settings ? { leanestYear: leanestOf(run, settings) } : {}),
+        ...extra,
+      });
+    },
+    /** The share of the first `count` runs that last, in percent. */
+    successOfFirst: (count: number): number => (failedAt.slice(0, count).filter((at) => at < 0).length / Math.min(count, failedAt.length)) * 100,
+    result(): SimulationResult {
+      if (outcomes.length === 0) return EMPTY_RESULT;
+      return { years: bands(outcomes.map((_, index) => index)), runs: [...outcomes] };
+    },
+    /** The bands of only the runs that pass. */
+    bandsWhere: (passes: (outcome: RunOutcome) => boolean): SimulationYear[] =>
+      bands(outcomes.flatMap((outcome, index) => (passes(outcome) ? [index] : []))),
   };
+}
+
+/** Turns many runs of the same plan into yearly percentile bands and a success rate. */
+export function summarizeRuns(runs: YearlySnapshot[][], startYears?: readonly number[], settings?: PlanSettings): SimulationResult {
+  const collected = collectRuns(settings);
+  runs.forEach((run, index) => collected.add(run, startYears ? { startYear: startYears[index] } : {}));
+  return collected.result();
+}
+
+/**
+ * Other versions of a plan meet only the first futures, to save time. This moves their success rate by what the
+ * later futures changed for the plan itself. So a version without changes shows the plan's own answer, and the
+ * gap between two versions stays the one between the same futures.
+ */
+export function inStepWith(result: SimulationResult, plan: SimulationResult | undefined): SimulationResult {
+  const whole = plan && successOf(plan);
+  if (whole === null || whole === undefined || plan?.firstSuccess === undefined) return result;
+  const shift = whole - plan.firstSuccess;
+  if (shift === 0) return result;
+  const moved = (rate: number): number => Math.min(rate >= 100 ? 100 : 99.9, Math.max(rate <= 0 ? 0 : 0.1, rate + shift));
+  return { ...result, years: result.years.map((year) => ({ ...year, successRate: moved(year.successRate) })) };
 }

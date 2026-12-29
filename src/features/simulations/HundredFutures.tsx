@@ -1,18 +1,56 @@
+import { useRef, type KeyboardEvent } from "react";
 import type { Hundred } from "./stress";
 
-/** One square for each future out of 100. */
-export function HundredFutures({ split, maxAge }: { split: Hundred; maxAge: number }) {
+export interface HundredFuturesProps {
+  split: Hundred;
+  maxAge: number;
+  /** The square that is open, from 0. */
+  picked?: number | null;
+  /** Makes every square a button. */
+  onPick?: (square: number) => void;
+}
+
+/** One square for each future out of 100, the best first. */
+export function HundredFutures({ split, maxAge, picked = null, onPick }: HundredFuturesProps) {
   const { lasting, late, early, splitAge } = split;
+  const grid = useRef<HTMLDivElement>(null);
   const kinds = [
     { id: "lasting", count: lasting, label: `Lasts to ${maxAge}` },
     { id: "late", count: late, label: `Runs out from ${splitAge}` },
     { id: "early", count: early, label: `Runs out before ${splitAge}` },
   ];
+  const squares = kinds.flatMap((kind) => Array.from({ length: kind.count }, () => kind));
+  const summary = `Of 100 futures, ${kinds.map((kind) => `${kind.count} ${kind.label.toLowerCase()}`).join(", ")}`;
+
+  // One stop for the Tab key, and arrows from square to square.
+  const move = (event: KeyboardEvent<HTMLDivElement>) => {
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+    const buttons = [...(grid.current?.querySelectorAll("button") ?? [])];
+    const at = buttons.indexOf(event.target as HTMLButtonElement);
+    if (!step || at < 0) return;
+    event.preventDefault();
+    buttons[Math.min(buttons.length - 1, Math.max(0, at + step))].focus();
+  };
+
   return (
     <figure className="pmw-hundred">
-      <div className="pmw-hundred-grid" role="img" aria-label={`Of 100 futures, ${kinds.map((kind) => `${kind.count} ${kind.label.toLowerCase()}`).join(", ")}`}>
-        {kinds.flatMap((kind) => Array.from({ length: kind.count }, (_, index) => <i key={`${kind.id}-${index}`} data-kind={kind.id} />))}
-      </div>
+      {onPick
+        ? (
+          <div ref={grid} className="pmw-hundred-grid" role="group" aria-label={`${summary}. Press one to look inside`} onKeyDown={move}>
+            {squares.map((kind, index) => (
+              <button
+                key={index} type="button" data-kind={kind.id} tabIndex={index === (picked ?? 0) ? 0 : -1}
+                aria-label={`Future ${index + 1} of 100: ${kind.label.toLowerCase()}`} aria-pressed={index === picked}
+                onClick={() => onPick(index)}
+              />
+            ))}
+          </div>
+        )
+        : (
+          <div className="pmw-hundred-grid" role="img" aria-label={summary}>
+            {squares.map((kind, index) => <i key={index} data-kind={kind.id} />)}
+          </div>
+        )}
       <figcaption className="pmw-legend">
         {kinds.filter((kind) => kind.count > 0).map((kind) => <span key={kind.id}><i data-kind={kind.id} />{kind.label} ({kind.count})</span>)}
       </figcaption>

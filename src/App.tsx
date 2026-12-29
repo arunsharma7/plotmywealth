@@ -102,14 +102,14 @@ function WorkbenchApp() {
   const { savedPlans, activePlanId } = store;
   const otherPlans = useMemo(() => savedPlans.filter((item) => item.id !== activePlanId), [savedPlans, activePlanId]);
   const snapshots = useMemo(() => snapshotsToday(runProjection(plan), plan.settings), [plan]);
-  const { result: simulation, isRunning, error: simulationError } = useSimulation(plan);
+  const { result: simulation, isRunning, isFilling, error: simulationError } = useSimulation(plan, { full: true });
 
   // Someone without a plan of their own starts at the welcome page.
   const asked = entryFromPath(path);
   const entry: EntryId | null = asked ?? (store.stage === "none" && path === "" ? (store.currentUser || store.answers ? "start" : "welcome") : null);
   const example = isExamplePlan(plan);
   // Home needs only the yearly figures. The other pages wait for the runs behind them.
-  const ready = useMemo(() => (simulation.years.length > 0 ? null : savedExampleResult(plan, REAL_MARKETS)), [simulation, plan]);
+  const ready = useMemo(() => (simulation.years.length > 0 && !isFilling ? null : savedExampleResult(plan, REAL_MARKETS)), [simulation, isFilling, plan]);
   const success = successOf(ready ?? simulation);
 
   const open = useCallback((next: EntryId) => {
@@ -264,7 +264,7 @@ function WorkbenchApp() {
           onClose={() => setInspector(null)}
         />
       ),
-      footer: <ChangeImpact key={`${inspector.itemType}-${inspector.itemId ?? "new"}`} success={success} isRunning={isRunning} />,
+      footer: <ChangeImpact key={`${inspector.itemType}-${inspector.itemId ?? "new"}`} success={success} isRunning={isRunning || isFilling} />,
     };
   } else if (inspector?.kind === "explain") {
     panel = {
@@ -481,6 +481,7 @@ function WorkbenchApp() {
             plan={plan}
             simulation={simulation}
             isRunning={isRunning}
+            isFilling={isFilling}
             error={simulationError}
             selectedYear={selectedYear}
             onSelectYear={openYear}

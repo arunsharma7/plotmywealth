@@ -3,7 +3,7 @@ import { applyChanges, factorsOf, getDefaultPlan, runHistoricalSimulation, runMo
 import { splitWork } from "../../engine/useSimulationWorker";
 import type { PlanData } from "../../types";
 import { compareRows, scoreOf, verdictOf, type Contender } from "../compare/rows";
-import { hardestStarts, hundredOf, onlyOpening, openingRows, rankFactors, weakestOpening } from "../simulations/stress";
+import { hardestStarts, hundredOf, onlyOpening, openingRows, rankFactors, squareRuns, weakestOpening } from "../simulations/stress";
 
 const result = (successRate: number, failedAges: number[] = [], runs = 1000): SimulationResult => ({
   years: [{ age: 95, year: 2086, p10: 0, p25: 0, p50: 0, p75: 0, p90: 0, successRate }],
@@ -44,6 +44,31 @@ describe("the four ways retirement can begin", () => {
     expect(onlyOpening(all, null)).toBe(all);
     expect(weakestOpening(openingRows(all), 80)).toBe("slump");
     expect(weakestOpening(openingRows(all), 65)).toBeNull();
+  });
+});
+
+describe("the run behind each square", () => {
+  const runs: SimulationResult["runs"] = [
+    ...Array.from({ length: 80 }, (_, index) => ({ failedAge: null, endSavings: index, opening: index < 40 ? "bull" as const : "ordinary" as const })),
+    ...Array.from({ length: 20 }, (_, index) => ({ failedAge: 70 + index, endSavings: 0, opening: "slump" as const })),
+  ];
+  const whole: SimulationResult = { ...result(80), runs };
+
+  it("goes from the best future to the worst, with the color of its square", () => {
+    const split = hundredOf(whole, 95, 45);
+    const squares = squareRuns(whole, null, split);
+    expect(squares).toHaveLength(100);
+    expect(new Set(squares).size).toBe(100);
+    expect(squares[0]).toBe(79);
+    expect(runs[squares[99]].failedAge).toBe(70);
+    squares.forEach((run, square) => expect(runs[run].failedAge === null).toBe(square < split.lasting));
+  });
+
+  it("stays within one kind of start", () => {
+    const split = hundredOf({ ...result(0), runs: runs.slice(80) }, 95, 45);
+    const squares = squareRuns(whole, "slump", split);
+    expect(squares).toHaveLength(100);
+    expect(squares.every((run) => runs[run].opening === "slump")).toBe(true);
   });
 });
 

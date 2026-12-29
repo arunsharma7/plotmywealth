@@ -10,7 +10,7 @@ const SAVED: Record<string, number[][] | undefined> = savedYears;
 const SAVED_REAL: Record<string, number[][] | undefined> = savedRealYears;
 
 /**
- * The 1,000 futures of the example, worked out ahead of time, so that a visitor doesn't wait for a chart.
+ * The futures of the example, worked out ahead of time, so that a visitor doesn't wait for a chart.
  * In today's dollars, and only the yearly figures: `runs` is empty. Null for any other plan, and for first
  * years that aren't in the file. A test holds the file to what the engine says, and
  * `npx vitest run src/engine/__tests__/example.test.ts -u` writes it again.

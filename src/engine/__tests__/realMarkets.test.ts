@@ -5,7 +5,9 @@ import { simulationToday } from "../display";
 import { withLessSpending } from "../levers";
 import { MARKET_YEARS, type HistoricalReturn } from "../marketHistory";
 import { OPENINGS, openingOf } from "../openings";
-import { drawStretches, marketsForPlan, runRealMarketSimulation, swingOf } from "../realMarkets";
+import { futureOf } from "../future";
+import { inStepWith, successOf } from "../percentiles";
+import { drawStretches, marketsForPlan, runRealMarketSimulation, startRealMarkets, swingOf } from "../realMarkets";
 import { seededRandom } from "../random";
 
 const from = (year: number): HistoricalReturn[] => MARKET_YEARS.filter((item) => item.year >= year).slice(0, 10);
@@ -126,5 +128,50 @@ describe("runRealMarketSimulation", () => {
   it("handles no runs and plans without years", () => {
     expect(runRealMarketSimulation(plan, 0).years).toEqual([]);
     expect(runRealMarketSimulation({ ...plan, settings: { ...plan.settings, maxAge: 60 } }, 10).years).toEqual([]);
+  });
+});
+
+describe("more futures for the plan than for its versions", () => {
+  const plan = retiree();
+  const first = runRealMarketSimulation(plan, 1000);
+  const futures = startRealMarkets(plan);
+  futures.add(1000);
+  const early = futures.result();
+  futures.add(500);
+  const whole = futures.result();
+
+  it("begin with the same ones", () => {
+    expect(early).toEqual(first);
+    expect(whole.runs).toHaveLength(1500);
+    expect(whole.runs.slice(0, 1000)).toEqual(first.runs);
+    expect("firstSuccess" in early).toBe(false);
+    expect(whole.firstSuccess).toBe(successOf(first));
+  });
+
+  it("keep a version without changes at the plan's own answer", () => {
+    expect(successOf(inStepWith(first, whole))).toBeCloseTo(successOf(whole)!, 8);
+    expect(inStepWith(first, first)).toBe(first);
+    expect(inStepWith(first, undefined)).toBe(first);
+  });
+
+  it("can be opened one by one, and come out the same", () => {
+    for (const index of [0, 7, 1234]) {
+      const { years, stretches } = futureOf(plan, index);
+      const outcome = whole.runs[index];
+      expect(years.find((year) => year.shortfall > 0)?.age ?? null).toBe(outcome.failedAge);
+      expect(years.at(-1)!.savings).toBeCloseTo(outcome.endSavings * Math.pow(1.03, -30), 2);
+      expect(stretches[0].fromAge).toBe(65);
+      expect(stretches.at(-1)!.toAge).toBe(95);
+      stretches.forEach((item, at) => {
+        expect(item.toYear - item.fromYear).toBe(item.toAge - item.fromAge);
+        if (at > 0) expect(item.fromAge).toBe(stretches[at - 1].toAge + 1);
+      });
+    }
+  });
+
+  it("show the years of a bad start when the plan is set to retire into one", () => {
+    const [start] = futureOf({ ...plan, settings: { ...plan.settings, badStart: true } }, 3).stretches;
+    expect(start).toMatchObject({ fromYear: 1965, fromAge: 65 });
+    expect(start.toYear).toBeGreaterThanOrEqual(1974);
   });
 });

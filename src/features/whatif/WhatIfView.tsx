@@ -28,7 +28,7 @@ function against(now: number | null, base: number | null): string {
 export function WhatIfView({ plan, simulation, mix, onMix, editing, onSave, onUse }: WhatIfViewProps) {
   const [name, setName] = useState<string | null>(null);
   const mixed = useMemo(() => applyChanges(plan, mix), [plan, mix]);
-  const { result, isRunning, error } = useSimulation(mixed);
+  const { result, isRunning, error } = useSimulation(mixed, { base: simulation });
   const events = useMemo(() => planEvents(mixed), [mixed]);
   const firstRetired = useMemo(() => {
     const retirementAge = mixed.settings.retirementAge ?? 65;

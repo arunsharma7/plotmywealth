@@ -73,7 +73,7 @@ export function WithdrawalsView({ plan, snapshots, simulation, onSelectYear, onS
   // How much to take
   const { current, share, hasExtras, methods } = useMemo(() => methodsOf(plan), [plan]);
   const others = useMemo(() => methods.filter((method) => method.id !== current).map((method) => method.plan), [current, methods]);
-  const tests = useSimulations(others);
+  const tests = useSimulations(others, { base: simulation });
   const resultOf = (id: MethodId): SimulationResult | undefined =>
     (id === current ? simulation : tests.results[methods.filter((method) => method.id !== current).findIndex((method) => method.id === id)]);
   const TEXT: Record<MethodId, { title: string; how: string }> = {
@@ -138,7 +138,7 @@ export function WithdrawalsView({ plan, snapshots, simulation, onSelectYear, onS
         />
       )}
 
-      <Section title="How much to take each year" meta="Tested against the same 1,000 markets">
+      <Section title="How much to take each year" meta="Tested against the same markets">
         <div className={tests.isRunning ? "pmw-stale" : undefined} aria-busy={tests.isRunning}>
           <div className="pmw-methods">
             {methods.map((method) => {

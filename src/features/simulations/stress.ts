@@ -19,6 +19,26 @@ export function hundredOf(result: SimulationResult, maxAge: number, fromAge: num
   return { lasting, late: failed - early, early, splitAge };
 }
 
+/**
+ * Which run each of the hundred squares stands for, in the order they are drawn. The runs of one color are
+ * lined up from the best to the worst and spread evenly over its squares, so the squares show the whole range.
+ */
+export function squareRuns(result: SimulationResult, opening: OpeningId | null, split: Hundred): number[] {
+  const own = result.runs.flatMap((run, index) => (opening === null || run.opening === opening ? [{ ...run, index }] : []));
+  const lasting = own.filter((run) => run.failedAge === null).sort((a, b) => b.endSavings - a.endSavings);
+  const failed = own.filter((run) => run.failedAge !== null).sort((a, b) => (b.failedAge ?? 0) - (a.failedAge ?? 0));
+  const late = failed.filter((run) => (run.failedAge ?? 0) >= split.splitAge);
+  const early = failed.filter((run) => (run.failedAge ?? 0) < split.splitAge);
+  const spread = (runs: typeof own, count: number): number[] =>
+    Array.from({ length: runs.length > 0 ? count : 0 }, (_, square) => runs[Math.floor(((square + 0.5) / count) * runs.length)].index);
+  // Rounding can leave a square for a color that has no run of its own.
+  return [
+    ...spread(lasting.length > 0 ? lasting : failed, split.lasting),
+    ...spread(late.length > 0 ? late : failed, split.late),
+    ...spread(early.length > 0 ? early : failed, split.early),
+  ];
+}
+
 export interface OpeningRow {
   id: OpeningId;
   /** Out of 100 futures. The shares add up to 100. */

@@ -3,6 +3,7 @@ import { REAL_MARKETS } from "../../edition";
 import { getDefaultPlan, savedExampleResult, type SimulationYear } from "../../engine";
 import { useSimulations } from "../../engine/useSimulationWorker";
 import { formatCompactCurrency } from "../../ui/charts";
+import { FUTURES } from "../markets";
 
 /** Turns yearly values into a path in a box of 100 by 100, which the page stretches to fit. */
 function trace(years: readonly SimulationYear[], value: (year: SimulationYear) => number, top: number): [x: number, y: number][] {
@@ -51,7 +52,7 @@ export function ExampleChart() {
         <span style={{ left: `${stopX}%` }}><b>Stops work</b>{retirementAge}</span>
         <span><b>Later life</b>{maxAge}</span>
       </div>
-      <figcaption>An example. The line is savings in the middle of 1,000 futures, and the shading holds 8 in 10 of them.</figcaption>
+      <figcaption>An example. The line is savings in the middle of {FUTURES} futures, and the shading holds 8 in 10 of them.</figcaption>
     </figure>
   );
 }

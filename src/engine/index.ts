@@ -11,6 +11,7 @@ export * from "./monteCarlo";
 export * from "./historical";
 export * from "./openings";
 export * from "./realMarkets";
+export * from "./future";
 export * from "./levers";
 export * from "./versions";
 export * from "./sensitivity";
