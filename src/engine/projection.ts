@@ -520,7 +520,7 @@ function runYear(
     stateRate: settings.stateTaxRate ?? 0,
   }, rules, growth);
 
-  // Health cover depends on income, and so on the withdrawals that pay for it.
+  // Health coverage depends on income, and so on the withdrawals that pay for it.
   const cover = coverNeeds(settings, age, partnerAge);
   const pricedAt = Math.max(settings.retirementAge ?? 65, settings.currentAge);
   const away = isAbroad(settings, age);

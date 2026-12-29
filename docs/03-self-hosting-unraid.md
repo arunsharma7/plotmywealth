@@ -99,12 +99,12 @@ Open `http://localhost:8095/`. The image runs on `amd64` and `arm64`, including 
 
 1. **Create your app login.** In the app, choose **Sign in**, then **Create an account**, and enter an email and a password of at least 8 characters. No email is sent. You can also try the app first and save the plan later. It comes with you.
 2. **Open the dashboard (optional).** Go to `http://<server>:8095/_/` and log in with the admin email and password you chose.
-3. **Close sign-ups once everyone has a login.** Anyone who can open the app can otherwise create an account. In the dashboard, open **Collections → users → settings (gear) → API Rules** and lock the **Create rule** so that only superusers can create accounts.
+3. **Close sign-ups once everyone has a login.** Anyone who can open the app can otherwise create an account. In the dashboard, open **Collections → users → settings (gear) → API rules**, and choose **Set superusers only** at the **Create rule**. Then only the admin can create accounts.
 
 ### Forgotten app passwords
 
 - **Without email (default):** open the dashboard, choose **users**, open the person's record, turn on **Change password**, type a new one and save. Their plans stay.
-- **With email:** in the dashboard under **Settings → Mail settings**, turn on **Use SMTP mail server** and enter your mail provider's details. Under **Settings → Application**, set **Application URL** to the address you open the app at, because the link in the mail starts with it. The app then offers **Email me a link** by itself.
+- **With email:** in the dashboard under **Settings → Mail settings**, turn on **Use SMTP mail server** and enter your mail provider's details. Under **Settings → Application**, set **Application name** to `Plot My Wealth`, because emails are signed with it and it starts as "Acme". Set **Application URL** to the address you open the app at, because the link in the email starts with it. The app then offers **Email me a link** by itself.
 
 ### Admin login: add, change or reset
 
@@ -144,7 +144,7 @@ Everything is in the folder mapped to `/data`.
 
 - **Copy the folder:** stop the container, copy the folder (`/mnt/user/appdata/plotmywealth` on Unraid), then start it again. On Unraid, the Appdata Backup plugin can do this on a schedule. Don't copy a running database.
 - **From the dashboard, without stopping:** **Settings → Backups** creates a zip, now or on a schedule. It lands in `/data/backups`, so copy it to another disk.
-- **One plan:** **Export JSON** in the app's Settings.
+- **One plan:** in the app, open **Your plans** and choose **Download as a file**.
 
 To restore a copied folder, stop the container, put the copy back in place and start it. To restore a zip, use **Settings → Backups** in the dashboard.
 
@@ -154,7 +154,7 @@ Backups hold personal financial data, so store them somewhere private.
 
 - Put the app behind a reverse proxy with HTTPS (Nginx Proxy Manager, Caddy, Traefik) or use a VPN. Don't forward port `8095` directly to the internet, because logins would travel unencrypted.
 - Send the whole host name to port `8095`. No separate rule is needed for the API.
-- Block `/_/` from the internet at the proxy, and close sign-ups.
+- Block `/_/` from the internet at the proxy, and close sign-ups. The link in a password reset email opens under `/_/` too, so it then works only inside your network.
 
 ## Troubleshooting
 

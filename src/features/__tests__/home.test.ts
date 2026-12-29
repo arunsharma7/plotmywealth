@@ -9,8 +9,8 @@ const text = (rate: number) => Object.values(futuresPhrase(rate)).join("");
 
 describe("futuresPhrase", () => {
   it.each([
-    [100, "in almost every future"], [96, "in about 19 of 20 futures"], [76.1, "in about 3 of 4 futures"],
-    [71, "in about 7 of 10 futures"], [52, "in about half of all futures"], [4, "in about 1 of 20 futures"], [0, "in almost no future"],
+    [100, "in almost every scenario"], [96, "in about 19 of 20 scenarios"], [76.1, "in about 3 of 4 scenarios"],
+    [71, "in about 7 of 10 scenarios"], [52, "in about half of all scenarios"], [4, "in about 1 of 20 scenarios"], [0, "in almost no scenario"],
   ])("%d reads as %s", (rate, phrase) => expect(text(rate)).toBe(phrase));
 });
 

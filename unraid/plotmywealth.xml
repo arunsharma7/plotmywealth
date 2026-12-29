@@ -8,7 +8,7 @@
   <Privileged>false</Privileged>
   <Project>https://github.com/arunsharma7/plotmywealth</Project>
   <Support>https://github.com/arunsharma7/plotmywealth/issues</Support>
-  <Overview>Self-hosted personal finance and retirement projection workbench. Accounts, saved plans and the PocketBase backend are included in this one container.</Overview>
+  <Overview>See how long your money lasts, year by year, on your own server. Accounts, saved plans and the PocketBase backend are included in this one container.</Overview>
   <Category>Productivity: Tools:</Category>
   <WebUI>http://[IP]:[PORT:8080]/</WebUI>
   <Icon>https://raw.githubusercontent.com/arunsharma7/plotmywealth/main/unraid/logo.png</Icon>

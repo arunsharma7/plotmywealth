@@ -101,7 +101,7 @@ export function StartView({ replaces, planName, signedIn, answers: before, onAns
           )}
           <Button variant="primary" block onClick={() => onDone(plan)}>See the full answer</Button>
           <span className="pmw-small">
-            {replaces && !signedIn ? `This takes the place of "${replaces}" . Undo brings it back until you close the page. ` : ""}
+            {replaces && !signedIn ? `This takes the place of "${replaces}". Undo brings it back until you close the page. ` : ""}
             We fill in the rest, such as returns, inflation and Social Security, and show you each guess next.
           </span>
         </section>

@@ -31,7 +31,7 @@ export function compareRows(items: readonly Contender[]): CompareRow[] {
     ({ id, label, strong, values: items.map((item) => String(value(item) ?? "–")) });
   const retired = (item: Contender) => item.snapshots.find((year) => year.age >= (item.plan.settings.retirementAge ?? 65));
   return [
-    row("score", "Lasts, of 100 futures", scoreOf, true),
+    row("score", "Lasts, of 100 scenarios", scoreOf, true),
     row("history", "Lasts, of all starts in history", (item) => {
       const runs = item.historical?.runs ?? [];
       return runs.length > 0 ? `${runs.filter((run) => run.failedAge === null).length} of ${runs.length}` : null;

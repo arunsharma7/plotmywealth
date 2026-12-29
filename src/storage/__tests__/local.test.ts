@@ -62,7 +62,7 @@ describe("local storage & JSON import/export", () => {
     const wrongVersionResult = parsePlanImport(wrongVersion);
     expect(wrongVersionResult.ok).toBe(false);
     if (!wrongVersionResult.ok) {
-      expect(wrongVersionResult.error).toContain("Unsupported schema version");
+      expect(wrongVersionResult.error).toContain("this app reads format");
     }
 
     const missingArrays = JSON.stringify({

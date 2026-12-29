@@ -10,11 +10,11 @@ export interface FanChartProps {
   onSelectYear?: (year: number) => void;
   height?: number;
   maxHeight?: number;
-  /** The middle future of another version, for the same years. */
+  /** The middle scenario of another version, for the same years. */
   other?: { label: string; data: readonly SimulationYear[] };
 }
 
-/** The range of futures. The luckiest tenth is left out, because it would flatten everything else. */
+/** The range of scenarios. The luckiest tenth is left out, because it would flatten everything else. */
 export function FanChart({ label, data, events, selectedYear = null, onSelectYear, height, maxHeight, other }: FanChartProps) {
   const values = (key: "p10" | "p25" | "p50" | "p75" | "p90") => data.map((year) => year[key]);
   const selected = data.findIndex((year) => year.year === selectedYear);
@@ -26,10 +26,10 @@ export function FanChart({ label, data, events, selectedYear = null, onSelectYea
       height={height}
       maxHeight={maxHeight}
       bands={[
-        { id: "outer", label: "8 in 10 futures", color: "var(--band-outer)", upper: values("p90"), lower: values("p10") },
-        { id: "inner", label: "Half of all futures", color: "var(--band-inner)", upper: values("p75"), lower: values("p25") },
+        { id: "outer", label: "8 in 10 scenarios", color: "var(--band-outer)", upper: values("p90"), lower: values("p10") },
+        { id: "inner", label: "Half of all scenarios", color: "var(--band-inner)", upper: values("p75"), lower: values("p25") },
       ]}
-      lines={[{ id: "middle", label: "Middle future", color: "var(--series-forest)", values: values("p50") }, ...(other && other.data.length === data.length
+      lines={[{ id: "middle", label: "Middle scenario", color: "var(--series-forest)", values: values("p50") }, ...(other && other.data.length === data.length
         ? [{ id: "other", label: other.label, color: "var(--ink)", values: other.data.map((year) => year.p50), dash: "5 5" }]
         : [])]}
       selectedIndex={selected >= 0 ? selected : null}

@@ -9,7 +9,7 @@ export interface Hundred {
   splitAge: number;
 }
 
-/** A thousand futures as a hundred squares. The lasting ones match the headline exactly. */
+/** A thousand scenarios as a hundred squares. The lasting ones match the headline exactly. */
 export function hundredOf(result: SimulationResult, maxAge: number, fromAge: number): Hundred {
   const splitAge = Math.max(fromAge + 1, maxAge - 15);
   const lasting = outOf100(successOf(result) ?? 0);
@@ -41,9 +41,9 @@ export function squareRuns(result: SimulationResult, opening: OpeningId | null, 
 
 export interface OpeningRow {
   id: OpeningId;
-  /** Out of 100 futures. The shares add up to 100. */
+  /** Out of 100 scenarios. The shares add up to 100. */
   share: number;
-  /** Futures that last, out of 100 that begin this way. */
+  /** Scenarios that last, out of 100 that begin this way. */
   lasts: number;
 }
 
@@ -59,13 +59,13 @@ export function openingRows(result: SimulationResult): OpeningRow[] {
   return openings.map((item, index) => ({ id: item.id, share: shares[index], lasts: outOf100(item.years.at(-1)?.successRate ?? 0) }));
 }
 
-/** The futures that begin one way, as a result of their own. */
+/** The scenarios that begin one way, as a result of their own. */
 export function onlyOpening(result: SimulationResult, id: OpeningId | null): SimulationResult {
   const own = result.openings?.find((item) => item.id === id);
   return own ? { years: own.years, runs: result.runs.filter((run) => run.opening === id) } : result;
 }
 
-/** The start that hurts this plan most, when it stands out from the answer for all futures. */
+/** The start that hurts this plan most, when it stands out from the answer for all scenarios. */
 export function weakestOpening(rows: readonly OpeningRow[], score: number): OpeningId | null {
   const [weakest] = [...rows].sort((a, b) => a.lasts - b.lasts);
   return weakest && score - weakest.lasts > 5 ? weakest.id : null;
@@ -111,5 +111,5 @@ export function rankFactors(factors: readonly Factor[], results: readonly Simula
     .sort((a, b) => (b.high - b.low) - (a.high - a.low));
 }
 
-/** A gap this small can come from the random markets alone. */
+/** A gap this small can come from the set of scenarios alone. */
 export const TIE = 3;

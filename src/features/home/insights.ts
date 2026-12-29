@@ -56,9 +56,9 @@ export function planInsights(plan: PlanData, snapshots: readonly YearlySnapshot[
   if (retirementAge < 65 && age < 65 && !settings.health?.premium && !plan.expenses.some((item) => item.category === "healthcare")) {
     found.push({
       id: "health",
-      title: "Who pays for health cover until 65?",
-      body: `You stop work ${65 - retirementAge} ${65 - retirementAge === 1 ? "year" : "years"} before Medicare starts, and the plan has no health spending. Put in what cover would cost, and see whether a tax credit pays part of it.`,
-      go: { label: "Add health cover", page: "health" },
+      title: "Who pays for health coverage until 65?",
+      body: `You stop work ${65 - retirementAge} ${65 - retirementAge === 1 ? "year" : "years"} before Medicare starts, and the plan has no health spending. Put in what it would cost, and see whether a tax credit pays part of it.`,
+      go: { label: "Add health coverage", page: "health" },
     });
   }
 

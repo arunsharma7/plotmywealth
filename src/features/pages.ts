@@ -32,7 +32,7 @@ export const PAGES: Record<PageId, PageInfo> = {
   "stress-test": { id: "stress-test", title: "Stress test", icon: "test" },
   taxes: { id: "taxes", title: "Taxes", icon: "tax" },
   roth: { id: "roth", title: "Roth conversions", parent: "taxes" },
-  health: { id: "health", title: "Health cover", parent: "taxes" },
+  health: { id: "health", title: "Health coverage", parent: "taxes" },
   gains: { id: "gains", title: "Capital gains", parent: "taxes" },
   withdrawals: { id: "withdrawals", title: "Withdrawals", icon: "draw" },
   estate: { id: "estate", title: "Estate", icon: "estate" },

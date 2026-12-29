@@ -10,17 +10,17 @@ export interface HundredFuturesProps {
   onPick?: (square: number) => void;
 }
 
-/** One square for each future out of 100, the best first. */
+/** One square for each scenario out of 100, the best first. */
 export function HundredFutures({ split, maxAge, picked = null, onPick }: HundredFuturesProps) {
   const { lasting, late, early, splitAge } = split;
   const grid = useRef<HTMLDivElement>(null);
   const kinds = [
-    { id: "lasting", count: lasting, label: `Lasts to ${maxAge}` },
-    { id: "late", count: late, label: `Runs out from ${splitAge}` },
-    { id: "early", count: early, label: `Runs out before ${splitAge}` },
+    { id: "lasting", count: lasting, label: `Lasts to ${maxAge}`, many: `last to ${maxAge}` },
+    { id: "late", count: late, label: `Runs out at ${splitAge} or later`, many: `run out at ${splitAge} or later` },
+    { id: "early", count: early, label: `Runs out before ${splitAge}`, many: `run out before ${splitAge}` },
   ];
   const squares = kinds.flatMap((kind) => Array.from({ length: kind.count }, () => kind));
-  const summary = `Of 100 futures, ${kinds.map((kind) => `${kind.count} ${kind.label.toLowerCase()}`).join(", ")}`;
+  const summary = `Of 100 scenarios, ${kinds.map((kind) => `${kind.count} ${kind.many}`).join(", ")}`;
 
   // One stop for the Tab key, and arrows from square to square.
   const move = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -40,7 +40,7 @@ export function HundredFutures({ split, maxAge, picked = null, onPick }: Hundred
             {squares.map((kind, index) => (
               <button
                 key={index} type="button" data-kind={kind.id} tabIndex={index === (picked ?? 0) ? 0 : -1}
-                aria-label={`Future ${index + 1} of 100: ${kind.label.toLowerCase()}`} aria-pressed={index === picked}
+                aria-label={`Scenario ${index + 1} of 100: ${kind.label.toLowerCase()}`} aria-pressed={index === picked}
                 onClick={() => onPick(index)}
               />
             ))}

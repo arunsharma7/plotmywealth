@@ -60,18 +60,18 @@ describe("the page for life abroad", () => {
   };
   const abroad = (settings: Partial<PlanData["settings"]>) => renderToStaticMarkup(<AbroadView {...page(settings)} onChange={nothing} />);
 
-  it("says what ends with the move, and when health cover has no cost", () => {
+  it("says what ends with the move, and when health coverage has no cost", () => {
     const priced = abroad({ health: { premium: 12_000 }, stateTaxRate: 0.05 });
-    expect(priced).toContain("the US credit for health cover and state tax end.");
-    expect(priced).toContain("no cost for health cover abroad from 65,");
-    expect(abroad({ health: undefined })).toContain("no cost for health cover abroad before 65 and from 65,");
+    expect(priced).toContain("the US credit for health coverage and state tax end.");
+    expect(priced).toContain("no cost for health coverage abroad from 65,");
+    expect(abroad({ health: undefined })).toContain("no cost for health coverage abroad before 65 and from 65,");
   });
 
   it("doesn't make the health page say that cover is free", () => {
     const { plan, snapshots } = page({ health: { premium: 12_000 } });
     const health = renderToStaticMarkup(<HealthView plan={plan} snapshots={snapshots} onChange={nothing} onGo={nothing} />);
     expect(health).not.toContain("$0 a year");
-    expect(health).toContain("You buy health cover");
+    expect(health).toContain("You buy health coverage");
   });
 });
 
@@ -96,6 +96,6 @@ describe("a report without names", () => {
       expect(report(false), name).not.toContain(name);
     }
     expect(report(false)).toContain("Version 1");
-    expect(report(false)).toContain("A future lasts when");
+    expect(report(false)).toContain("A scenario lasts when");
   });
 });

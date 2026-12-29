@@ -34,16 +34,16 @@ function isFiniteNumber(value: unknown): value is number {
 
 function validatePlanData(candidate: unknown): ParsePlanResult {
   if (!isRecord(candidate)) {
-    return { ok: false, error: "Plan file must contain a JSON object." };
+    return { ok: false, error: "It isn't a plan file from this app." };
   }
 
   const settings = candidate.settings;
   if (!isRecord(settings)) {
-    return { ok: false, error: "Missing or invalid plan settings object." };
+    return { ok: false, error: "The plan's settings are missing." };
   }
 
   if (typeof settings.name !== "string" || settings.name.trim().length === 0) {
-    return { ok: false, error: "Plan settings must include a non-empty name." };
+    return { ok: false, error: "The plan has no name." };
   }
 
   const numericFields = [
@@ -57,17 +57,17 @@ function validatePlanData(candidate: unknown): ParsePlanResult {
 
   for (const field of numericFields) {
     if (!isFiniteNumber(settings[field])) {
-      return { ok: false, error: `Plan setting "${field}" must be a finite number.` };
+      return { ok: false, error: `The setting "${field}" is missing or isn't a number.` };
     }
   }
 
   if (settings.filingStatus !== "single" && settings.filingStatus !== "marriedFilingJointly") {
-    return { ok: false, error: 'Plan setting "filingStatus" must be "single" or "marriedFilingJointly".' };
+    return { ok: false, error: 'The setting "filingStatus" is missing or unknown.' };
   }
 
   for (const key of REQUIRED_PLAN_ARRAYS) {
     if (!Array.isArray(candidate[key])) {
-      return { ok: false, error: `Plan field "${key}" must be an array.` };
+      return { ok: false, error: `The list "${key}" is missing.` };
     }
   }
 
@@ -89,11 +89,11 @@ export function parsePlanImport(raw: string): ParsePlanResult {
   try {
     parsed = JSON.parse(raw);
   } catch {
-    return { ok: false, error: "Invalid JSON file." };
+    return { ok: false, error: "It isn't a plan file from this app." };
   }
 
   if (!isRecord(parsed)) {
-    return { ok: false, error: "Plan file must contain a JSON object." };
+    return { ok: false, error: "It isn't a plan file from this app." };
   }
 
   // Handle versioned Plot My Wealth export envelope
@@ -101,11 +101,11 @@ export function parsePlanImport(raw: string): ParsePlanResult {
     if (parsed.schemaVersion !== EXPORT_SCHEMA_VERSION) {
       return {
         ok: false,
-        error: `Unsupported schema version: ${String(parsed.schemaVersion)}. Expected version ${EXPORT_SCHEMA_VERSION}.`,
+        error: `It has format ${String(parsed.schemaVersion)}, and this app reads format ${EXPORT_SCHEMA_VERSION}.`,
       };
     }
     if (!("plan" in parsed)) {
-      return { ok: false, error: 'Versioned plan file is missing the "plan" property.' };
+      return { ok: false, error: "There is no plan in it." };
     }
     return validatePlanData(parsed.plan);
   }

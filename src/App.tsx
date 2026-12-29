@@ -208,7 +208,7 @@ function WorkbenchApp() {
     });
     return [
       ...Object.values(PAGES).filter((info) => info.id !== "more").map((info) => ({
-        id: `go-${info.id}`, group: "Go to", label: info.title, run: () => go(info.id),
+        id: `go-${info.id}`, group: "Go to", label: info.title, keywords: info.id === "stress-test" ? "scenarios futures simulation" : undefined, run: () => go(info.id),
       })),
       ...GUIDES.map((guide) => ({ id: `guide-${guide.id}`, group: "Guides", label: guide.title, keywords: guide.keywords, run: () => setPath(`help/${guide.id}`) })),
       ...([

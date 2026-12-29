@@ -40,7 +40,7 @@ export function CoverCurve({ costAt, floor, limit, years }: {
     <div ref={stageRef} className="pmw-chart-stage" style={{ height }}>
       <svg
         viewBox={`0 0 ${width} ${height}`} width={width} height={height} className="pmw-chart-svg" role="img"
-        aria-label={`Yearly cost of health cover by income. It jumps to ${formatCompactCurrency(full)} above ${formatCompactCurrency(limit)}.`}
+        aria-label={`Yearly cost of health coverage by income. It jumps to ${formatCompactCurrency(full)} above ${formatCompactCurrency(limit)}.`}
       >
         {ticks.map((tick) => (
           <g key={tick}>

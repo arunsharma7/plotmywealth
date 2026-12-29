@@ -26,7 +26,7 @@ export interface WithdrawalsViewProps {
 type MethodId = "planned" | "trim" | "share";
 const DEFAULT_SHARE = 0.04;
 
-/** Spending in a retirement year that ten in a hundred futures fall below. */
+/** Spending in a retirement year that ten in a hundred scenarios fall below. */
 function leanTenth(result: SimulationResult | undefined): number | null {
   const values = (result?.runs ?? []).flatMap((run) => run.leanestYear ?? []).sort((a, b) => a - b);
   return values.length > 0 ? values[Math.floor(values.length * 0.1)] : null;
@@ -138,7 +138,7 @@ export function WithdrawalsView({ plan, snapshots, simulation, onSelectYear, onS
         />
       )}
 
-      <Section title="How much to take each year" meta="Tested against the same markets">
+      <Section title="How much to take each year" meta="Tested against the same scenarios">
         <div className={tests.isRunning ? "pmw-stale" : undefined} aria-busy={tests.isRunning}>
           <div className="pmw-methods">
             {methods.map((method) => {
@@ -161,7 +161,7 @@ export function WithdrawalsView({ plan, snapshots, simulation, onSelectYear, onS
         </div>
         {!hasExtras
           ? <p className="pmw-small">All your spending is marked as a must-have. Mark some as nice to have under Spending, and the plan can cut it in bad years.</p>
-          : <p className="pmw-small">A lean year is the lowest spending in retirement, in the worst tenth of futures. Loans, tax and health premiums that the plan adds come on top.</p>}
+          : <p className="pmw-small">A lean year is the lowest spending in retirement, in the worst tenth of scenarios. Loans, tax and health premiums that the plan adds come on top.</p>}
         {current === "share" && (
           <SettingRow title="Share of savings a year">
             <NumberInput scale={100} suffix="%" min={1} max={20} value={share} onChange={(value) => value !== undefined && onSettings({ ...settings, spendShare: value })} />

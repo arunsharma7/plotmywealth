@@ -52,19 +52,19 @@ export function HealthView({ plan, snapshots, onChange, onGo }: HealthViewProps)
   const title = !needsCover
     ? "You go from work straight to Medicare"
     : premium <= 0 && all.length === 0
-      ? <>Health cover before 65 <Mark>isn't in your plan</Mark> yet</>
+      ? <>Health coverage before 65 <Mark>isn't in your plan</Mark> yet</>
       : years.length === 0 && away.length > 0
-        ? <>You buy health cover <Mark>abroad</Mark>, not in the US</>
+        ? <>You buy health coverage <Mark>abroad</Mark>, not in the US</>
         : over.length > 0
           ? <>At {listAges(over)} your income is over the limit, and <Mark>the credit is gone</Mark></>
-          : <>Health cover costs about <Mark>{roundCurrency(paid / Math.max(1, years.length))} a year</Mark> until Medicare</>;
+          : <>Health coverage costs about <Mark>{roundCurrency(paid / Math.max(1, years.length))} a year</Mark> until Medicare</>;
 
   const lead = !needsCover
     ? "Medicare starts at 65, so there are no years in between to pay for."
     : premium <= 0 && all.length === 0
       ? "Between work and Medicare at 65 you buy your own. A credit pays part of it while your income stays under a limit."
       : years.length === 0 && away.length > 0
-        ? "The US credit is only for people who live in the US. You set what cover costs there under Life abroad."
+        ? "The US credit is only for people who live in the US. You set what coverage costs there under Life abroad."
         : over.length > 0
           ? `Below ${roundCurrency(limit)} a year, a credit pays part of the price. One dollar more, and you pay all of it.`
           : `The credit pays about ${roundCurrency(saved / Math.max(1, years.length))} a year. It ends one dollar above ${roundCurrency(limit)} of income.`;
@@ -90,14 +90,14 @@ export function HealthView({ plan, snapshots, onChange, onGo }: HealthViewProps)
           <h2 className="pmw-h2">How to stay under the limit</h2>
           <div className="pmw-note"><p>Only income counts, not spending. Money from a Roth or from cash adds nothing. From a brokerage account, only the gain counts.</p>
             <button type="button" className="pmw-link" onClick={() => onGo("withdrawals")}>Change what pays first</button></div>
-          <div className="pmw-note"><h3>A very low income</h3><p>In states that widened Medicaid, people a little above the poverty line get Medicaid and no credit. The plan counts a credit there, so check with your state.</p></div>
+          <div className="pmw-note"><h3>A very low income</h3><p>In states that expanded Medicaid, people a little above the poverty line get Medicaid and no credit. The plan counts a credit there, so check with your state.</p></div>
           <div className="pmw-note"><h3>Congress has changed this before</h3><p>The app uses the rules for 2027 in every year. Treat years far ahead as a guess.</p></div>
         </section>
       )}
     >
       {under.length > 0 && (
         <div className="pmw-alert" role="note">
-          At {listAges(under)} your income is under the poverty line of {roundCurrency(under[0].line)}. There is mostly no credit there, and in many states Medicaid takes its place. The plan counts the full price.
+          At {listAges(under)} your income is under the poverty line of {roundCurrency(under[0].line)}. There is usually no credit below it, and in many states Medicaid takes its place. The plan counts the full price.
         </div>
       )}
 
@@ -112,9 +112,9 @@ export function HealthView({ plan, snapshots, onChange, onGo }: HealthViewProps)
           />
         </Section>
       ))}
-      {years.length > 0 && away.length > 0 && <p>From {away[0].age} you buy cover abroad, with no US credit. Its price is under Life abroad.</p>}
+      {years.length > 0 && away.length > 0 && <p>From {away[0].age} you buy coverage abroad, with no US credit. Its price is under Life abroad.</p>}
 
-      <Section title="Your cover">
+      <Section title="Your coverage">
         <div>
           {needsCover && (
             <>
@@ -138,12 +138,12 @@ export function HealthView({ plan, snapshots, onChange, onGo }: HealthViewProps)
 
       {all.length > 0 && (
         <Section title="Year by year" meta="Today's dollars">
-          <DataTable caption="Cost of the health cover that you buy, in each year" columns={columns} rows={all} rowKey={(row) => row.year} />
+          <DataTable caption="Cost of the health coverage that you buy, in each year" columns={columns} rows={all} rowKey={(row) => row.year} />
         </Section>
       )}
 
       <Sources>
-        Before retirement the plan assumes that an employer pays. The price rises with age by the federal curve, and a few states use their own. Cover that your partner's job offers, and income of children who file, can change the credit and aren't counted. A plan that starts at 64 or later uses the base Medicare premium for its first two years. After you stop work you can ask Social Security to go by a newer year, and the plan doesn't count that. The poverty line is the one for the 48 states and DC; Alaska and Hawaii have higher ones. Medicare drug plans aren't included, only the extra for a high income.
+        Before retirement the plan assumes that an employer pays. The price rises with age by the federal curve, and a few states use their own. Coverage that your partner's job offers, and income of children who file, can change the credit and aren't counted. A plan that starts at 64 or later uses the base Medicare premium for its first two years. After you stop work you can ask Social Security to go by a newer year, and the plan doesn't count that. The poverty line is the one for the 48 states and DC; Alaska and Hawaii have higher ones. Medicare drug plans aren't included, only the extra for a high income.
       </Sources>
       <SourceList sources={RULES_2027.sources.filter((source) => /Health|Poverty|Medicare/.test(source.topic))} />
     </Page>

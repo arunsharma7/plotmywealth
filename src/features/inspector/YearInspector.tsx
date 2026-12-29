@@ -105,7 +105,7 @@ export function YearInspector({ year, plan, snapshots, onSelectYear }: YearInspe
         <Row title="Spending" value={formatFullCurrency(snapshot.expenses)} />
         {healthCost(snapshot) > 0.5 && (
           <Row
-            title="Of which health cover"
+            title="Of which health coverage"
             meta={snapshot.health.credit > 0.5 ? `After a credit of ${formatFullCurrency(snapshot.health.credit)}` : undefined}
             value={formatFullCurrency(healthCost(snapshot))}
             valueTone="muted"

@@ -111,7 +111,7 @@ The welcome page is the exception: its words and chart are one block of a fixed 
 
 A page that suggests what to do with money, or tax, sets `advice` on `<Page>`: that puts an asterisk on the title and the note about advice at the end. `AdviceNote` holds the only copy of that text, also for the printed report and the welcome page.
 
-While the futures of a plan are worked out, Home shows the path with the same return every year, so the chart is never empty.
+While the scenarios of a plan are worked out, Home shows the path with the same return every year, so the chart is never empty.
 
 On a computer the chart on Home is only as tall as the window leaves room for (`useRoomBelow`), so that the key figures under it show without scrolling. It never gets shorter than 220 px. Windows up to 820 px high also get a smaller title and less space. The rest of the page scrolls.
 
@@ -138,7 +138,7 @@ Charts are SVG components without a library.
 | Component | Use |
 | --- | --- |
 | `TimeChart` | Every chart over a lifetime: stacked bars, areas, bands and lines on one age axis |
-| `FanChart` | The range of simulated futures, drawn with `TimeChart` |
+| `FanChart` | The range of scenarios, drawn with `TimeChart` |
 | `SwingBars` | What each choice gains or loses, as bars on both sides of zero. A row is a button that picks the choice |
 
 - Under every age axis runs the same line of life events: retirement, Medicare, Social Security and required withdrawals.
