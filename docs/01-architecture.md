@@ -52,7 +52,7 @@ The engine is pure, synchronous TypeScript with no DOM or React dependencies. It
 | `percentiles.ts` | `summarizeRuns(runs)` turns many runs into yearly bands of savings, the success rate and the outcome of each run |
 | `random.ts` | A small seeded random source, so the same plan always gives the same answer |
 | `monteCarlo.ts` | `runMonteCarloSimulation(plan, numRuns?)`: 1,000 futures with random yearly returns |
-| `marketHistory.ts` | Yearly stock returns, bond returns and consumer prices from 1928 to 2025, with their sources |
+| `marketHistory.ts` | Yearly stock returns, bond returns and consumer prices, with their sources: `HISTORICAL_RETURNS` from 1928 and `MARKET_YEARS` from 1900 to 2025 |
 | `historical.ts` | `runHistoricalSimulation(plan)`: the plan replayed from every past year with enough history after it |
 | `levers.ts` | Changes that Home tries out, such as working longer or claiming Social Security later |
 | `display.ts` | Turns results into today's dollars. The engine itself works in the dollars of each year |
@@ -155,6 +155,8 @@ The random source is seeded and every plan gets the same markets, so a change in
 ### Historical model
 
 `marketHistory.ts` stores yearly total returns of the S&P 500 and of a 10-year US Treasury bond, and consumer prices, from 1928 to 2025. A trial starts in each year that has enough history after it, without wrapping around. Each year's return is taken after that year's real inflation and put on top of the plan's own inflation, so all amounts stay comparable.
+
+The years from 1900 to 1927 come from Robert Shiller's monthly data. `scripts/early-markets.mjs` works them out: stocks with dividends from December to December, and bonds from the long interest rate, as last year's interest plus the change in price of a 10-year bond. The script also runs the same method on 1928 to 2025 and prints how close it comes. Two limits: his prices are monthly averages, which smooths sharp moves, and consumer prices before 1913 come from an older index that jumps around more.
 
 ## Worker and cancellation
 

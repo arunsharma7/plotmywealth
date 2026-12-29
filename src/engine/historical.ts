@@ -3,7 +3,7 @@ import { HISTORICAL_RETURNS, inPlanTerms } from "./marketHistory";
 import { summarizeRuns, type SimulationResult } from "./percentiles";
 import { expectedSavings, simulatePlan } from "./projection";
 
-export { HISTORICAL_RETURNS, HISTORY_SOURCES, BAD_START, type HistoricalReturn } from "./marketHistory";
+export { HISTORICAL_RETURNS, HISTORY_SOURCES, EARLY_SOURCE, MARKET_YEARS, BAD_START, type HistoricalReturn } from "./marketHistory";
 
 /** Starting years whose real history covers the whole plan. */
 export function historicalStarts(plan: PlanData): number[] {

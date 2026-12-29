@@ -45,6 +45,17 @@ const RETURNS: readonly (readonly [number, number])[] = [
   [26.06, 3.88], [24.88, -1.64], [17.78, 7.8],
 ];
 
+/** Percent a year: stocks, bonds, inflation. 1900 to 1927, worked out by `scripts/early-markets.mjs`. */
+const EARLY: readonly (readonly [number, number, number])[] = [
+  [18.88, 3.57, 7.16], [20.37, 2.51, -1.52], [5.24, 2.16, 6.38], [-14.41, 2.45, 1.25],
+  [31.67, 2.72, -0.07], [19.82, 3.8, 0.95], [7.1, 1.61, 2.55], [-29.51, 2.02, 5.81],
+  [45.18, 4.51, -3.67], [19.08, 2.71, 7.99], [-7.76, 3.33, 3.55], [5.91, 3.65, -7.82],
+  [8.21, 0.83, 6.6], [-9.31, 6.26, 2.95], [-3.24, 3.78, 1.35], [35.77, 5.52, 0.92],
+  [8.85, 2.95, 7.67], [-25.28, 1.6, 17.84], [26.38, 4.78, 17.28], [20.25, 1.26, 15.24],
+  [-18.5, 3.78, 15.63], [15.23, 10.73, -10.94], [27.21, 4.53, -6.16], [3.47, 6.53, 1.79],
+  [26.13, 5.71, 0.44], [29.11, 5.36, 2.43], [13.92, 6.46, 0.9], [35.73, 3.71, -1.93],
+];
+
 export const HISTORY_SOURCES = [
   {
     topic: "Stock and bond returns, 1928 to 2025",
@@ -60,12 +71,28 @@ export const HISTORY_SOURCES = [
   },
 ] as const;
 
+/** For 1900 to 1927, on top of the ones above. */
+export const EARLY_SOURCE = {
+  topic: "Stocks, dividends, prices and interest rates, 1900 to 1927",
+  title: "Robert Shiller: online data",
+  url: "https://shillerdata.com",
+  readOn: "2026-12-27",
+} as const;
+
 export const HISTORICAL_RETURNS: readonly HistoricalReturn[] = RETURNS.map(([stocks, bonds], index) => ({
   year: 1928 + index,
   stocks: stocks / 100,
   bonds: bonds / 100,
   inflation: CPI[index + 1] / CPI[index] - 1,
 }));
+
+/** Every year from 1900 to 2025. The years before 1928 rest on thinner data than the later ones. */
+export const MARKET_YEARS: readonly HistoricalReturn[] = [
+  ...EARLY.map(([stocks, bonds, inflation], index) => ({
+    year: 1900 + index, stocks: stocks / 100, bonds: bonds / 100, inflation: inflation / 100,
+  })),
+  ...HISTORICAL_RETURNS,
+];
 
 /** Ten years in which stocks and bonds both lost to inflation. Only a few starts since 1928 did worse. */
 export const BAD_START = { from: 1965, years: 10 } as const;
