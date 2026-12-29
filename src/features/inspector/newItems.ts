@@ -77,6 +77,23 @@ export function newItem<K extends EditableItemType>(type: K, plan: PlanData, pre
       endEvent: undefined, endYear: undefined, includeCOLA: true, amount: 0,
     } as ItemOf[K];
   }
+  if (type === "asset" && (preset === "overseasAsset" || preset === "futurePurchase")) {
+    const asset = item as ItemOf["asset"];
+    if (preset === "overseasAsset") {
+      return {
+        ...asset, assetType: "overseas", name: "Overseas property", purchaseYear: currentYear, purchasePrice: 0, currentValue: 0,
+        growthRate: plan.settings.inflationRate, saleCostPercent: 0,
+      } as ItemOf[K];
+    }
+    const lastPlanYear = currentYear + Math.max(0, maxAge - currentAge);
+    const purchaseYear = currentAge >= maxAge
+      ? currentYear
+      : Math.min(lastPlanYear, Math.max(currentYear + 1, eventYear("retirement", plan.settings)));
+    return {
+      ...asset, assetType: "house", name: "Future home", purchaseYear, purchasePrice: 0, currentValue: 0,
+      growthRate: plan.settings.inflationRate, saleCostPercent: 6,
+    } as ItemOf[K];
+  }
   if (type === "expense" && (preset === "medicalPhase" || preset === "oneTimeCost")) {
     const expense = item as ItemOf["expense"];
     if (preset === "medicalPhase") {

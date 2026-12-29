@@ -135,6 +135,8 @@ export interface SimulationState {
   /** What was paid for the investments in each brokerage account. Growth above it is a gain. */
   basis: Record<string, number>;
   assetValues: Record<string, number>;
+  /** What each real asset cost: its purchase price, grown to the year it was bought for future purchases. */
+  assetBasis: Record<string, number>;
   liabilityBalances: Record<string, number>;
   /** Leftover income that no savings rule placed. Earns nothing and is spent first. */
   unallocatedCash: number;
@@ -154,6 +156,7 @@ function copyState(state: SimulationState): SimulationState {
     balances: { ...state.balances },
     basis: { ...state.basis },
     assetValues: { ...state.assetValues },
+    assetBasis: { ...state.assetBasis },
     liabilityBalances: { ...state.liabilityBalances },
     unallocatedCash: state.unallocatedCash,
     pastIncome: [...state.pastIncome],
@@ -169,10 +172,11 @@ function sellAssets(plan: PlanData, state: SimulationState, year: number, sellHo
   for (const asset of plan.realAssets) {
     const value = state.assetValues[asset.id];
     if (value <= 0 || !(asset.sellYear === year || (sellHouse && asset.assetType === "house"))) continue;
-    const sale = saleOf(asset, value, plan.settings.filingStatus);
+    const sale = saleOf(asset, value, plan.settings.filingStatus, state.assetBasis[asset.id]);
     proceeds += sale.price;
     gains += sale.taxableGain;
     state.assetValues[asset.id] = 0;
+    state.assetBasis[asset.id] = 0;
     for (const loan of loansOn(asset, plan)) {
       proceeds -= state.liabilityBalances[loan.id];
       state.liabilityBalances[loan.id] = 0;
@@ -182,7 +186,7 @@ function sellAssets(plan: PlanData, state: SimulationState, year: number, sellHo
 }
 
 export function createSimulationState(plan: PlanData): SimulationState {
-  const state: SimulationState = { balances: {}, basis: {}, assetValues: {}, liabilityBalances: {}, unallocatedCash: 0, pastIncome: [], paidIn: {}, pastConversions: [] };
+  const state: SimulationState = { balances: {}, basis: {}, assetValues: {}, assetBasis: {}, liabilityBalances: {}, unallocatedCash: 0, pastIncome: [], paidIn: {}, pastConversions: [] };
   for (const account of plan.accounts) {
     state.balances[account.id] = account.startingBalance;
     if (isTaxableAccount(account)) {
@@ -192,7 +196,16 @@ export function createSimulationState(plan: PlanData): SimulationState {
   for (const account of plan.accounts.filter(isRothSavings)) {
     state.paidIn[account.id] = Math.min(account.costBasis ?? account.startingBalance, account.startingBalance);
   }
-  for (const asset of plan.realAssets) state.assetValues[asset.id] = asset.currentValue;
+  for (const asset of plan.realAssets) {
+    if (asset.purchaseYear > plan.settings.currentYear) {
+      // Bought later in the plan: nothing owned yet, and no cost paid yet.
+      state.assetValues[asset.id] = 0;
+      state.assetBasis[asset.id] = 0;
+    } else {
+      state.assetValues[asset.id] = asset.currentValue;
+      state.assetBasis[asset.id] = asset.purchasePrice || asset.currentValue;
+    }
+  }
   for (const loan of plan.liabilities) state.liabilityBalances[loan.id] = loan.isPaidOff ? 0 : loan.currentBalance;
   return state;
 }
@@ -416,7 +429,7 @@ export function solveRising(f: (value: number) => number, low: number, high: num
 
 /**
  * Runs one plan year and updates the state. Every dollar is accounted for:
- * income + sales + withdrawals + shortfall = expenses + loan payments + taxes + contributions + money left over.
+ * income + sales + withdrawals + shortfall = expenses + loan payments + taxes + contributions + money left over + assets bought.
  */
 function runYear(
   whole: PlanData,
@@ -447,7 +460,24 @@ function runYear(
     trimmed = extras - Math.min(extras * MAX_EXTRAS, Math.max(0, room));
   }
   let expenses = planned - trimmed;
-  const sales = sellAssets(plan, state, year, sellHouse);
+  const firstSales = sellAssets(plan, state, year, sellHouse);
+  let saleProceeds = firstSales.proceeds;
+  let saleGains = firstSales.gains;
+  // Things bought later in the plan enter at their cost in the year of purchase, in today's dollars grown to that year.
+  let assetPurchases = 0;
+  for (const asset of plan.realAssets) {
+    if (asset.purchaseYear > settings.currentYear && asset.purchaseYear === year) {
+      const cost = inflationAdjust(Math.max(0, asset.purchasePrice || asset.currentValue), year, settings.currentYear, settings.inflationRate);
+      state.assetValues[asset.id] = cost;
+      state.assetBasis[asset.id] = cost;
+      assetPurchases += cost;
+    }
+  }
+  // A thing whose sale year is its purchase year is sold after it is bought, at that cost.
+  // Houses bought this year are not sold by sellHouseIfNeeded: they were not owned at the year's start.
+  const resale = sellAssets(plan, state, year, false);
+  saleProceeds += resale.proceeds;
+  saleGains += resale.gains;
   const loans = payLoans(plan, state, year);
   const withdrawalsBy: Record<MoneyKind, number> = { cash: 0, taxable: 0, deferred: 0, taxFree: 0 };
 
@@ -514,7 +544,7 @@ function runYear(
     filingStatus: settings.filingStatus,
     wages: income.wages,
     ordinary: income.taxableEarnings + rmds + converted + deferredOut - deferredIn,
-    gains: dividends + sales.gains + harvested + gains,
+    gains: dividends + saleGains + harvested + gains,
     socialSecurity: income.taxedSocialSecurity,
     over65: countOver65(settings, age, partnerAge),
     stateRate: settings.stateTaxRate ?? 0,
@@ -536,7 +566,7 @@ function runYear(
   /** The country of a life abroad takes its share on top of US tax. */
   const abroadTaxOn = (item: TaxBill): number => (away ? (settings.abroad?.extraTax ?? 0) * creditIncomeOf(item) : 0);
   const dueOn = (item: TaxBill): number => item.total + abroadTaxOn(item) + premium + medicare - creditFor(item);
-  const beforeTax = totalIncome + sales.proceeds + rmds - expenses - loans.payments;
+  const beforeTax = totalIncome + saleProceeds + rmds - expenses - loans.payments - assetPurchases;
 
   // Savings are cut back, lowest priority first, when income doesn't cover them.
   const plannedSaving = isRetired ? [] : plannedContributions(plan, year, income.earnings);
@@ -695,7 +725,8 @@ function runYear(
     health: { premium, credit, medicare },
     converted,
     harvested,
-    saleProceeds: sales.proceeds,
+    saleProceeds,
+    ...(assetPurchases > 0 ? { assetPurchases } : {}),
     loanPayments: loans.payments,
     loanInterest: loans.interest,
     contributions: contributed,
@@ -710,7 +741,7 @@ function runYear(
     taxableGains: bill.taxableGains,
     adjustedGross: bill.adjustedGross,
     creditIncome: creditIncomeOf(bill),
-    realizedGains: dividends + sales.gains + harvested + gains,
+    realizedGains: dividends + saleGains + harvested + gains,
     shortfall,
   };
 }

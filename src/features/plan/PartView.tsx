@@ -137,11 +137,26 @@ export function PartView({ part, plan, onAdd, onEdit, onAddSpending, onProblem, 
         lead="These don't pay bills unless you sell them. Give a house a year to sell and the money joins your savings, after costs, the loan and any tax."
       >
         <Section title="What you own">
-          <Lines empty="Nothing yet." items={plan.realAssets.map((item) => ({
-            id: item.id, title: item.name,
-            meta: `Grows ${formatPercent(item.growthRate)} a year · ${item.sellYear ? `Sold in ${item.sellYear}` : "You keep it"}`,
-            value: formatFullCurrency(item.currentValue), onClick: () => onEdit("asset", item.id),
-          }))} />
+          <Lines empty="Nothing yet." items={plan.realAssets.map((item) => {
+            const isFuture = item.purchaseYear > settings.currentYear;
+            const buyAge = settings.currentAge + item.purchaseYear - settings.currentYear;
+            const sellAge = item.sellYear === undefined ? undefined : settings.currentAge + item.sellYear - settings.currentYear;
+            const meta = [
+              item.assetType === "overseas"
+                ? (item.sourceCurrency && item.sourceAmount
+                  ? `Overseas · ${item.sourceCurrency} ${Math.round(item.sourceAmount).toLocaleString("en-US")} → USD`
+                  : "Overseas")
+                : "",
+              isFuture ? `Planned purchase at age ${buyAge} (${item.purchaseYear})` : "",
+              `Grows ${formatPercent(item.growthRate)} a year`,
+              item.sellYear !== undefined ? `Sold at age ${sellAge} (${item.sellYear})` : "You keep it",
+            ].filter(Boolean).join(" · ");
+            return {
+              id: item.id, title: item.name, meta,
+              value: formatFullCurrency(isFuture ? (item.purchasePrice || item.currentValue) : item.currentValue),
+              onClick: () => onEdit("asset", item.id),
+            };
+          })} />
         </Section>
         <Section title="What you owe">
           <Lines empty="No debts." items={plan.liabilities.map((item) => {
@@ -156,6 +171,8 @@ export function PartView({ part, plan, onAdd, onEdit, onAddSpending, onProblem, 
         <div className="pmw-actions">
           <AddButton onClick={() => onAdd("asset")}>Add something you own</AddButton>
           <AddButton onClick={() => onAdd("liability")}>Add a debt</AddButton>
+          <Button size="sm" onClick={() => onAdd("asset", "overseasAsset")}>Overseas asset</Button>
+          <Button size="sm" onClick={() => onAdd("asset", "futurePurchase")}>Future purchase</Button>
         </div>
       </Page>
     );

@@ -122,6 +122,14 @@ The newest rules in the app are for 2027. Each figure in `src/engine/rules/2027.
 - The first two years of Medicare use the base premium when there is no income on record. Drug plan premiums aren't counted, only the extra for a high income. The highest income tier rises with inflation like the others.
 - Selling the house doesn't add rent. The home exclusion assumes two years of living there.
 
+### Overseas assets and things bought later
+
+A real asset's money fields are always US dollars. `sourceCurrency`, `sourceAmount`, `conversionRate` and `convertedOn` on an overseas asset are display and audit notes only; the engine never reads them, and no ongoing exchange-rate drift is modelled — the dollars grow at the asset's own growth rate.
+
+An asset with `purchaseYear` after `settings.currentYear` starts at $0 and counts for nothing in `ownedValue()` until that year. In the purchase year its cost — `purchasePrice`, or `currentValue` when no price is set, in today's dollars grown with inflation — is spent before tax (`beforeTax` in `runYear`), becomes its value and its cost basis, and grows at the end of that year like any other asset. A later sale is taxed on the gain over that inflated cost (`assetBasis` in the simulation state, passed to `saleOf()`). A sale year equal to the purchase year sells it at that cost, after buying. `sellHouseIfNeeded` only sells houses owned at a year's start, so a future home is never sold before — or in the year — it is bought. `YearlySnapshot.assetPurchases` carries the year's spending (scaled by `snapshotsToday()`, shown by `moneyOf()` and the spreadsheet download). Buying and selling in one year is the only way the new field changes a year; plans without future purchases are unchanged.
+
+Looking up today's rate (`src/lib/fxRates.ts`) sends only the currency code — `from=USD&to=CODE` — to the public Frankfurter API (European Central Bank reference rates), with a 6-second timeout and a session cache of successful answers only. No amount, account or other plan data leaves the browser, and the conversion happens once, at the moment of lookup; entering the rate by hand works offline.
+
 ### Life abroad and living alone
 
 `settings.abroad` and `settings.alone` change every year from an age on. `planAt()` turns them into a plain plan for that year, so the rest of the engine doesn't know about them.

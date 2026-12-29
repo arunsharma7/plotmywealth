@@ -51,7 +51,9 @@ export function amountNow(items: readonly (IncomeSource | Expense)[], settings: 
 export const loanPaymentsNow = (plan: PlanData): number =>
   plan.liabilities.reduce((sum, loan) => sum + (loan.isPaidOff ? 0 : Math.min(loan.currentBalance, loan.monthlyPayment * 12)), 0);
 
-export const ownedValue = (plan: PlanData): number => plan.realAssets.reduce((sum, item) => sum + item.currentValue, 0);
+/** What is owned today. Things planned for a later year are not counted yet. */
+export const ownedValue = (plan: PlanData): number =>
+  plan.realAssets.reduce((sum, item) => sum + (item.purchaseYear <= plan.settings.currentYear ? item.currentValue : 0), 0);
 export const owedNow = (plan: PlanData): number => plan.liabilities.reduce((sum, item) => sum + (item.isPaidOff ? 0 : item.currentBalance), 0);
 export const savedNow = (plan: PlanData): number => plan.accounts.reduce((sum, item) => sum + item.startingBalance, 0);
 

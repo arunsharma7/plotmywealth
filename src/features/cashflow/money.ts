@@ -38,6 +38,7 @@ export function moneyOf(year: YearlySnapshot): { from: MoneyPart[]; to: MoneyPar
       { id: "spending", label: "Spending", value: year.expenses - healthCost(year), color: "var(--ink)" },
       { id: "health", label: "Health coverage", value: healthCost(year), color: "var(--series-amber)" },
       { id: "loans", label: "Loan payments", value: year.loanPayments, color: "var(--details)" },
+      { id: "purchase", label: "Things you bought", value: year.assetPurchases ?? 0, color: "var(--series-amber)" },
       { id: "tax", label: "Tax", value: year.taxes, color: "var(--loss)" },
       { id: "saved", label: "Saved by your rules", value: year.contributions, color: "var(--money-taxable)" },
       { id: "left", label: "Left over", value: year.leftover, color: "var(--band-inner)" },
@@ -49,7 +50,7 @@ export function moneyOf(year: YearlySnapshot): { from: MoneyPart[]; to: MoneyPar
 export function yearsAsCsv(years: readonly YearlySnapshot[]): string {
   const columns: [string, (year: YearlySnapshot) => number][] = [
     ["Year", (y) => y.year], ["Age", (y) => y.age], ["Income", (y) => y.income], ["Of which Social Security", (y) => y.socialSecurity],
-    ["From savings", (y) => y.withdrawals], ["From sales", (y) => y.saleProceeds], ["Spending", (y) => y.expenses], ["Of which health coverage", healthCost], ["Loan payments", (y) => y.loanPayments],
+    ["From savings", (y) => y.withdrawals], ["From sales", (y) => y.saleProceeds], ["Spending", (y) => y.expenses], ["Of which health coverage", healthCost], ["Loan payments", (y) => y.loanPayments], ["Things bought", (y) => y.assetPurchases ?? 0],
     ["Tax", (y) => y.taxes], ["Saved", (y) => y.contributions], ["Left over", (y) => y.leftover], ["Moved to a Roth", (y) => y.converted], ["Not covered", (y) => y.shortfall],
     ["Savings left", (y) => y.savings], ["Everything owned", (y) => y.totalAssets], ["Debt", (y) => y.totalLiabilities],
   ];

@@ -103,7 +103,7 @@ export interface Liability {
 
 export interface RealAsset {
   id: string;
-  assetType: "house" | "car" | "other";
+  assetType: "house" | "car" | "overseas" | "other";
   name: string;
   purchaseYear: number;
   purchasePrice: number;
@@ -116,6 +116,14 @@ export interface RealAsset {
   goesTo?: string;
   expectedSalePrice?: number;
   capitalGainsTaxRate?: number;
+  /** For display and audit only: the 3-letter code of the money the amount was entered in, such as INR or EUR. The engine works in dollars. */
+  sourceCurrency?: string;
+  /** For display and audit only: the original amount in `sourceCurrency`. */
+  sourceAmount?: number;
+  /** For display and audit only: dollars per 1 unit of `sourceCurrency` on the day of conversion. */
+  conversionRate?: number;
+  /** For display and audit only: the day (YYYY-MM-DD) the rate was fetched or entered. */
+  convertedOn?: string;
 }
 
 export interface CashFlowPriority {
@@ -257,6 +265,8 @@ export interface YearlySnapshot {
   trimmed: number;
   /** Money from things sold this year, after costs and the loans on them. */
   saleProceeds: number;
+  /** Money spent buying real assets this year. Missing when nothing was bought. */
+  assetPurchases?: number;
   loanPayments: number;
   /** The part of loanPayments, or of a growing balance, that is interest. */
   loanInterest: number;

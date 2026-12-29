@@ -1,8 +1,11 @@
+import { memo, useEffect, useRef, useState } from "react";
 import { claimingFactor, datedYears, eventYear, loanPayoffSummary } from "../../engine";
+import { COMMON_CURRENCIES, lookupUsdRate, toUsdEquivalent, type FxRateResult } from "../../lib/fxRates";
 import type {
   AccountType, CashFlowPriority, DefinedContributionAccount, Expense, IncomeSource, Liability, PlanData, PlanEvent, PlanSettings, RealAsset,
 } from "../../types";
-import { Field, NumberInput, Segmented, Switch } from "../../ui/components";
+import { formatFullCurrency } from "../../ui/charts";
+import { Button, Field, NumberInput, Segmented, Switch } from "../../ui/components";
 import { ACCOUNT_LABELS, INCOME_LABELS } from "../plan/labels";
 
 interface EditorProps<T> {
@@ -441,15 +444,341 @@ export function SpendingEditor({ item, plan, patch }: EditorProps<Expense>) {
   );
 }
 
+/** Applies a looked-up rate to an overseas asset. Updates the plan only on success; never throws.
+ * `stillCurrent`, when given, is asked again after the wait: a stale answer (the currency, amount
+ * or editor changed meanwhile) is not applied. */
+// eslint-disable-next-line react-refresh/only-export-components
+export async function applyRateLookup(
+  item: RealAsset,
+  isFuture: boolean,
+  patch: (changes: Partial<RealAsset>) => void,
+  stillCurrent?: () => boolean,
+): Promise<FxRateResult> {
+  const code = (item.sourceCurrency ?? "").trim().toUpperCase();
+  let result: FxRateResult;
+  try {
+    result = await lookupUsdRate(code);
+  } catch {
+    result = { ok: false, error: "Could not look up today's rate — enter it manually" };
+  }
+  if (!result.ok) return result;
+  if (stillCurrent !== undefined && !stillCurrent()) return result;
+  const changes: Partial<RealAsset> = {
+    sourceCurrency: code,
+    conversionRate: result.usdPerUnit,
+    convertedOn: result.date,
+  };
+  if (item.sourceAmount !== undefined) {
+    const usd = toUsdEquivalent(item.sourceAmount, result.usdPerUnit);
+    if (isFuture) {
+      changes.purchasePrice = usd;
+      changes.currentValue = usd;
+    } else {
+      changes.currentValue = usd;
+    }
+  }
+  patch(changes);
+  return result;
+}
+
+/** What a new local-currency amount changes. Recalculates USD when a rate is set. */
+// eslint-disable-next-line react-refresh/only-export-components
+export function localAmountChanges(item: RealAsset, nextAmount: number, isFuture: boolean): Partial<RealAsset> {
+  const changes: Partial<RealAsset> = { sourceAmount: nextAmount };
+  const rate = item.conversionRate ?? 0;
+  if (rate > 0) {
+    const usd = toUsdEquivalent(nextAmount, rate);
+    if (isFuture) {
+      changes.purchasePrice = usd;
+      changes.currentValue = usd;
+    } else {
+      changes.currentValue = usd;
+    }
+  }
+  return changes;
+}
+
+/** What a manual rate change does. Keeps the USD value in step with the local amount. */
+// eslint-disable-next-line react-refresh/only-export-components
+export function localRateChanges(item: RealAsset, nextRate: number, isFuture: boolean): Partial<RealAsset> {
+  const rate = Math.max(0, nextRate);
+  const changes: Partial<RealAsset> = { conversionRate: rate, convertedOn: undefined };
+  if (rate > 0 && item.sourceAmount !== undefined) {
+    const usd = toUsdEquivalent(item.sourceAmount, rate);
+    if (isFuture) {
+      changes.purchasePrice = usd;
+      changes.currentValue = usd;
+    } else {
+      changes.currentValue = usd;
+    }
+  }
+  return changes;
+}
+
+const RATE_DECIMALS = 10;
+
+const formatRate = (value: number): string => {
+  if (!(value > 0)) return "";
+  const trimmed = value.toFixed(RATE_DECIMALS).replace(/\.?0+$/, "");
+  return trimmed === "0" ? "" : trimmed;
+};
+
+function readRate(text: string): number | null {
+  const clean = text.replace(/[\s,]/g, "");
+  if (!/^-?(\d+\.?\d*|\.\d+)$/.test(clean)) return null;
+  return Number(clean);
+}
+
+/** A small decimal field for exchange rates, keeping up to six decimal places. */
+const RateInput = memo(function RateInput({ label, hint, value, onChange }: {
+  label: string; hint?: string; value: number; onChange: (value: number) => void;
+}) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const pending = useRef<string | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  const commit = () => {
+    clearTimeout(timer.current);
+    const text = pending.current;
+    pending.current = null;
+    if (text === null) return;
+    if (text.trim() === "") {
+      onChange(0);
+      return;
+    }
+    const parsed = readRate(text);
+    if (parsed === null) return;
+    const next = Math.min(1_000_000, Math.max(0, parsed));
+    if (next !== value) onChange(next);
+  };
+  const commitRef = useRef(commit);
+  useEffect(() => { commitRef.current = commit; });
+  useEffect(() => () => commitRef.current(), []);
+
+  return (
+    <Field label={label} hint={hint}>
+      <input
+        className="pmw-input"
+        type="text"
+        inputMode="decimal"
+        autoComplete="off"
+        placeholder="0"
+        value={draft ?? formatRate(value)}
+        onChange={(event) => {
+          setDraft(event.target.value);
+          pending.current = event.target.value;
+          clearTimeout(timer.current);
+          timer.current = setTimeout(() => commitRef.current(), 350);
+        }}
+        onBlur={() => { commit(); setDraft(null); }}
+        onKeyDown={(event) => { if (event.key === "Enter") commit(); }}
+      />
+    </Field>
+  );
+});
+
+/** Local-currency entry, rate lookup and a plain confirmation of what the plan stores. */
+const LocalCurrencyEditor = memo(function LocalCurrencyEditor({ item, isFuture, patch }: {
+  item: RealAsset; isFuture: boolean; patch: (changes: Partial<RealAsset>) => void;
+}) {
+  const currentCode = item.sourceCurrency ?? "INR";
+  const known = COMMON_CURRENCIES.some((entry) => entry.code === currentCode);
+  const [customOpen, setCustomOpen] = useState(() => !COMMON_CURRENCIES.some((entry) => entry.code === currentCode));
+  const [customCode, setCustomCode] = useState(() => (COMMON_CURRENCIES.some((entry) => entry.code === currentCode) ? "" : currentCode));
+  const [lookingUp, setLookingUp] = useState(false);
+  const [lookupError, setLookupError] = useState<string | null>(null);
+  // A lookup applies only while it is still the latest word: changing the currency, amount or rate,
+  // starting another lookup, or leaving this editor makes an in-flight answer stale.
+  const lookupToken = useRef(0);
+  const activeLookup = useRef(0);
+  const prevCode = useRef(currentCode);
+  useEffect(() => () => { lookupToken.current += 1; activeLookup.current += 1; }, []);
+  useEffect(() => {
+    if (prevCode.current === currentCode) return;
+    prevCode.current = currentCode;
+    lookupToken.current += 1;
+    const isKnown = COMMON_CURRENCIES.some((entry) => entry.code === currentCode);
+    setCustomOpen(!isKnown);
+    if (!isKnown) setCustomCode(currentCode);
+  }, [currentCode]);
+
+  const activeCode = customOpen ? customCode : currentCode;
+  const codeLabel = activeCode.length === 3 ? activeCode : (currentCode || "local currency");
+  const selectValue = customOpen || !known ? "OTHER" : currentCode;
+  const usdValue = isFuture ? (item.purchasePrice || item.currentValue) : item.currentValue;
+
+  const selectCurrency = (value: string) => {
+    lookupToken.current += 1;
+    setLookupError(null);
+    if (value === "OTHER") {
+      setCustomOpen(true);
+      return;
+    }
+    setCustomOpen(false);
+    if (value !== item.sourceCurrency) patch({ sourceCurrency: value, conversionRate: undefined, convertedOn: undefined });
+  };
+
+  const changeCustomCode = (raw: string) => {
+    const next = raw.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 3);
+    setCustomCode(next);
+    lookupToken.current += 1;
+    setLookupError(null);
+    if (next.length === 3 && next !== item.sourceCurrency) patch({ sourceCurrency: next, conversionRate: undefined, convertedOn: undefined });
+  };
+
+  const changeAmount = (value: number | undefined) => {
+    lookupToken.current += 1;
+    setLookupError(null);
+    patch(localAmountChanges(item, value ?? 0, isFuture));
+  };
+
+  const changeRate = (value: number) => {
+    lookupToken.current += 1;
+    setLookupError(null);
+    patch(localRateChanges(item, value, isFuture));
+  };
+
+  const lookUp = async () => {
+    const lookupCode = activeCode.length === 3 ? activeCode : "";
+    const token = ++lookupToken.current;
+    activeLookup.current = token;
+    const stillCurrent = () => lookupToken.current === token;
+    setLookingUp(true);
+    setLookupError(null);
+    try {
+      const result = await applyRateLookup({ ...item, sourceCurrency: lookupCode }, isFuture, patch, stillCurrent);
+      if (!stillCurrent()) return;
+      if (!result.ok) setLookupError(result.error);
+    } catch {
+      if (stillCurrent()) setLookupError("Could not look up today's rate — enter it manually");
+    } finally {
+      if (activeLookup.current === token) setLookingUp(false);
+    }
+  };
+
+  return (
+    <>
+      <Field label="Currency">
+        <select className="pmw-input" value={selectValue} onChange={(event) => selectCurrency(event.target.value)}>
+          {COMMON_CURRENCIES.map((entry) => <option key={entry.code} value={entry.code}>{`${entry.code} — ${entry.name}`}</option>)}
+          <option value="OTHER">Other currency…</option>
+        </select>
+      </Field>
+      {customOpen && (
+        <Field label="Currency code" hint="Three letters, such as VND">
+          <input className="pmw-input" type="text" maxLength={3} value={customCode} onChange={(event) => changeCustomCode(event.target.value)} />
+        </Field>
+      )}
+      <Field label={`Amount in ${codeLabel}`}>
+        <NumberInput grouped min={0} value={item.sourceAmount ?? 0} onChange={changeAmount} />
+      </Field>
+      <RateInput
+        label={`Rate (USD per 1 ${codeLabel})`}
+        hint="Today's rate is a snapshot. Enter your own if you prefer"
+        value={item.conversionRate ?? 0}
+        onChange={changeRate}
+      />
+      <div className="pmw-actions">
+        <Button size="sm" onClick={lookUp} disabled={lookingUp}>{lookingUp ? "Looking up…" : "Look up today's rate"}</Button>
+      </div>
+      {lookupError && <p className="pmw-small" role="alert">{lookupError}</p>}
+      <p className="pmw-small">
+        {`Stored in plan as ${formatFullCurrency(usdValue)} USD${item.convertedOn ? ` (rate on ${item.convertedOn})` : ""}. No ongoing FX drift is tracked. Rate lookup fetches public exchange rates only; nothing personal is sent.`}
+      </p>
+    </>
+  );
+});
+
 export function AssetEditor({ item, plan, patch }: EditorProps<RealAsset>) {
+  const { settings } = plan;
+  const isFuture = item.purchaseYear > settings.currentYear;
+  const ageOf = (year: number) => settings.currentAge + year - settings.currentYear;
+  const yearOf = (age: number) => settings.currentYear + Math.round(age) - settings.currentAge;
+  const lastPlanYear = settings.currentYear + Math.max(0, settings.maxAge - settings.currentAge);
+  const showCurrency = item.assetType === "overseas" || item.sourceCurrency !== undefined;
+  const localCurrency = item.sourceCurrency !== undefined;
+  const sellMinAge = ageOf(Math.max(settings.currentYear, item.purchaseYear));
+  const setFuturePurchaseYear = (nextYear: number): Partial<RealAsset> => ({
+    purchaseYear: nextYear,
+    ...(item.sellYear !== undefined && item.sellYear < nextYear ? { sellYear: nextYear } : {}),
+  });
   return (
     <>
       <TextField label="Name" value={item.name} onChange={(name) => patch({ name })} />
-      <Choice label="Kind" value={item.assetType} options={[["house", "Home"], ["car", "Car"], ["other", "Something else"]]} onChange={(assetType) => patch({ assetType })} />
-      <Money label="Worth today" value={item.currentValue} onChange={(currentValue) => patch({ currentValue })} />
+      <Choice label="Kind" value={item.assetType} options={[["house", "Home"], ["overseas", "Overseas property / asset"], ["car", "Car"], ["other", "Something else"]]} onChange={(assetType) => patch({ assetType })} />
+      <Field label="When you buy it">
+        <Segmented
+          ariaLabel="When you buy it"
+          value={isFuture ? "later" : "own"}
+          options={[{ value: "own", label: "Already own it" }, { value: "later", label: "Buy later" }]}
+          onChange={(mode) => {
+            if (mode === "own") {
+              if (!isFuture) return;
+              patch({
+                purchaseYear: settings.currentYear,
+                ...(item.currentValue === 0 && item.purchasePrice > 0 ? { currentValue: item.purchasePrice } : {}),
+              });
+              return;
+            }
+            if (isFuture) return;
+            const nextPurchaseYear = Math.min(lastPlanYear, Math.max(settings.currentYear + 1, eventYear("retirement", settings)));
+            // No year left in the plan to buy in (already at the last age): Buy later cannot apply.
+            if (nextPurchaseYear <= settings.currentYear) return;
+            patch({
+              purchaseYear: nextPurchaseYear,
+              ...(item.purchasePrice === 0 && item.currentValue > 0 ? { purchasePrice: item.currentValue } : {}),
+              ...(item.sellYear !== undefined && item.sellYear < nextPurchaseYear ? { sellYear: nextPurchaseYear } : {}),
+            });
+          }}
+        />
+      </Field>
+      {isFuture && (
+        <Field label="Buy at age" hint={`In ${item.purchaseYear}`}>
+          <NumberInput
+            min={settings.currentAge + 1} max={settings.maxAge} value={ageOf(item.purchaseYear)}
+            onChange={(age) => { if (age !== undefined) patch(setFuturePurchaseYear(yearOf(age))); }}
+          />
+        </Field>
+      )}
+      {showCurrency && (
+        <Field label="Enter worth in">
+          <Segmented
+            ariaLabel="Enter worth in"
+            value={localCurrency ? "local" : "usd"}
+            options={[{ value: "usd", label: "US dollars ($)" }, { value: "local", label: "Local currency → USD" }]}
+            onChange={(mode) => {
+              if (mode === "usd") {
+                if (!localCurrency) return;
+                patch({ sourceCurrency: undefined, sourceAmount: undefined, conversionRate: undefined, convertedOn: undefined });
+              } else {
+                if (localCurrency) return;
+                patch({ sourceCurrency: "INR" });
+              }
+            }}
+          />
+        </Field>
+      )}
+      {localCurrency ? (
+        <LocalCurrencyEditor item={item} isFuture={isFuture} patch={patch} />
+      ) : isFuture ? (
+        <Money label="Price (today's $)" value={item.purchasePrice || item.currentValue} onChange={(purchasePrice) => patch({ purchasePrice, currentValue: purchasePrice })} />
+      ) : (
+        <Money label="Worth today" value={item.currentValue} onChange={(currentValue) => patch({ currentValue })} />
+      )}
       <Percent label="Grows a year" hint="Before inflation. A car loses value, so use a minus" min={-50} max={20} value={item.growthRate} onChange={(growthRate) => patch({ growthRate })} />
-      <OptionalNumber label="Sell it in" min={plan.settings.currentYear} max={2200} value={item.sellYear} placeholder="Keep it" onChange={(sellYear) => patch({ sellYear })} />
-      {(item.sellYear !== undefined || plan.settings.sellHouseIfNeeded) && (
+      <OptionalNumber
+        label="Sell at age"
+        min={sellMinAge} max={settings.maxAge}
+        value={item.sellYear === undefined ? undefined : ageOf(item.sellYear)}
+        placeholder="Keep it"
+        hint={item.sellYear !== undefined ? `In ${item.sellYear}` : undefined}
+        onChange={(age) => patch({ sellYear: age === undefined ? undefined : yearOf(age) })}
+      />
+      {isFuture ? (
+        <Field label="Cost of selling" hint="Agent and closing costs, as a share of the price">
+          <NumberInput suffix="%" min={0} max={30} value={item.saleCostPercent ?? 0} onChange={(saleCostPercent) => patch({ saleCostPercent: saleCostPercent ?? 0 })} />
+        </Field>
+      ) : (item.sellYear !== undefined || settings.sellHouseIfNeeded) && (
         <>
           <Money label="What you paid for it" hint={item.assetType === "house" ? "With improvements. Up to $250,000 of gain is free of tax, $500,000 for a couple" : "Any gain above this is taxed"} value={item.purchasePrice} onChange={(purchasePrice) => patch({ purchasePrice })} />
           <Field label="Cost of selling" hint="Agent and closing costs, as a share of the price">

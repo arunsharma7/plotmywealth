@@ -63,7 +63,11 @@ export function EstateView({ plan, snapshots, simulation, onSettings, onPlan, on
   };
   const belongings = [
     ...plan.accounts.map((item) => ({ kind: "accounts" as const, id: item.id, title: item.accountName, meta: ACCOUNT_LABELS[item.accountType], goesTo: item.goesTo })),
-    ...plan.realAssets.map((item) => ({ kind: "realAssets" as const, id: item.id, title: item.name, meta: "Something you own", goesTo: item.goesTo })),
+    ...plan.realAssets.map((item) => ({
+      kind: "realAssets" as const, id: item.id, title: item.name,
+      meta: item.purchaseYear > settings.currentYear ? "Planned purchase" : item.assetType === "overseas" ? "Something you own overseas" : "Something you own",
+      goesTo: item.goesTo,
+    })),
   ];
   const unnamed = belongings.filter((item) => !item.goesTo?.trim()).length;
 
