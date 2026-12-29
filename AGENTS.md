@@ -20,7 +20,7 @@ Notes for anyone who changes the code, people and coding agents alike. Open only
 2. **No secrets or private addresses in Git:** API keys, passwords, personal URLs, and private LAN IPs never go in tracked files. Local overrides belong in git-ignored `.env.local` (`*.local` is ignored).
 3. **PocketBase is the primary backend:** authentication, Row-Level Security (`user = @request.auth.id`), and multi-device plan persistence. Everything also works without an account: the plan then ends with the visit, and `.json` files keep it. Never drop a plan that is already on a device without the person's word.
 4. **One container, one port:** PocketBase serves the web app, `/api/` and `/_/`. The image must start on an empty `/data` volume with no manual schema setup, and never lose data when the container is replaced.
-5. **Pure engine:** `src/engine/` is zero-DOM, zero-React TypeScript. Engine functions never mutate their input plan. Monte Carlo and historical simulations run off the main thread through the Web Worker.
+5. **Pure engine:** `src/engine/` is zero-DOM, zero-React TypeScript. Engine functions never mutate their input plan. The simulations run off the main thread through the Web Worker.
 6. **No third-party charting:** all charts are zero-dependency SVG components in `src/ui/charts/`.
 7. **Change shared types with care:** `src/types/index.ts` is the contract between engine, state, and UI, and saved plans and `.json` files follow it.
 
