@@ -52,12 +52,14 @@ The engine is pure, synchronous TypeScript with no DOM or React dependencies. It
 | `percentiles.ts` | `summarizeRuns(runs)` turns many runs into yearly bands of savings, the success rate and the outcome of each run |
 | `random.ts` | A small seeded random source, so the same plan always gives the same answer |
 | `monteCarlo.ts` | `runMonteCarloSimulation(plan, numRuns?)`: 1,000 futures with random yearly returns |
-| `marketHistory.ts` | Yearly stock returns, bond returns and consumer prices from 1928 to 2025, with their sources |
+| `marketHistory.ts` | Yearly stock returns, bond returns and consumer prices, with their sources: `HISTORICAL_RETURNS` from 1928 and `MARKET_YEARS` from 1900 to 2025 |
+| `realMarkets.ts` | `runRealMarketSimulation(plan, numRuns?)`: 1,000 futures made of stretches of real years |
+| `openings.ts` | The four ways retirement can begin, with their cut-offs |
 | `historical.ts` | `runHistoricalSimulation(plan)`: the plan replayed from every past year with enough history after it |
 | `levers.ts` | Changes that Home tries out, such as working longer or claiming Social Security later |
 | `display.ts` | Turns results into today's dollars. The engine itself works in the dollars of each year |
 | `defaults.ts` | `getDefaultPlan()` sample plan |
-| `example.ts` | The sample plan's 1,000 futures, worked out ahead of time (`exampleYears.json`), so that the welcome page and the example on Home show their chart at once. A test compares the file with the engine. After a change to the engine, the rules or the sample plan, write it again with `npx vitest run src/engine/__tests__/example.test.ts -u`. It holds first years up to 2030; add later ones in that test |
+| `example.ts` | The sample plan's 1,000 futures, worked out ahead of time (`exampleYears.json`, and `exampleYearsReal.json` for real markets), so that the welcome page and the example on Home show their chart at once. A test compares the file with the engine. After a change to the engine, the rules or the sample plan, write it again with `npx vitest run src/engine/__tests__/example.test.ts -u`. It holds first years up to 2030; add later ones in that test |
 | `index.ts` | Barrel re-export of all engine modules |
 | `sim.worker.ts` | Web Worker entry; receives `{ id, kind, plans, runs }` and posts `{ id, results }` or an error |
 | `useSimulationWorker.ts` | `useSimulation(plan)` and `useSimulations(plans)`; a newer request ends the previous worker |
@@ -152,9 +154,21 @@ Each trial replaces the fixed return with:
 
 The random source is seeded and every plan gets the same markets, so a change in the result comes from the plan and not from luck.
 
+### Real market model
+
+`realMarkets.ts` builds a future from `MARKET_YEARS` instead of random numbers:
+
+1. **Stretches:** it starts at a random year since 1900 and goes on year by year, with a 1 in 10 chance each year of jumping to another random year. So stocks, bonds and inflation of a year stay together, and so do crashes and recoveries.
+2. **Level:** each year's own inflation is taken out and the plan's is put in. Then stocks and bonds are moved so that they compound at the plan's own averages. History gives the ups and downs, never the average.
+3. **Openings:** `openings.ts` sorts each future by its first ten years of retirement: high inflation, crash or slump, long bull, or ordinary. The first rule that fits wins. It looks at what really happened, with a fixed mix, so the shares don't depend on what the plan holds. The four groups add up to the headline.
+
+`REAL_MARKETS` in `src/edition.ts` picks the model for the pages, and the history they show. It is on in the app and off in the public build, until it has been tried at home. The words for it are in `src/features/markets.ts`.
+
 ### Historical model
 
 `marketHistory.ts` stores yearly total returns of the S&P 500 and of a 10-year US Treasury bond, and consumer prices, from 1928 to 2025. A trial starts in each year that has enough history after it, without wrapping around. Each year's return is taken after that year's real inflation and put on top of the plan's own inflation, so all amounts stay comparable.
+
+The years from 1900 to 1927 come from Robert Shiller's monthly data. `scripts/early-markets.mjs` works them out: stocks with dividends from December to December, and bonds from the long interest rate, as last year's interest plus the change in price of a 10-year bond. The script also runs the same method on 1928 to 2025 and prints how close it comes. Two limits: his prices are monthly averages, which smooths sharp moves, and consumer prices before 1913 come from an older index that jumps around more.
 
 ## Worker and cancellation
 

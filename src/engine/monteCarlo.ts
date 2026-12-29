@@ -6,7 +6,7 @@ import { randomNormal, seededRandom } from "./random";
 export const STOCK_SWING = 0.15;
 export const BOND_SWING = 0.05;
 export const DEFAULT_RUNS = 1000;
-const SEED = 2027;
+export const SEED = 2027;
 
 /**
  * Many futures with random yearly returns. The default random source is seeded, so every version

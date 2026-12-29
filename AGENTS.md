@@ -29,7 +29,7 @@ Notes for anyone who changes the code, people and coding agents alike. Open only
 | Path | What |
 | --- | --- |
 | `src/types/index.ts` | Core `PlanData`, settings, accounts, and snapshot types |
-| `src/engine/` | Pure projection engine: `rules/` (tax figures by year), `tax.ts`, `rmd.ts`, `projection.ts`, `monteCarlo.ts`, `marketHistory.ts`, `historical.ts`, `levers.ts`, `display.ts`, plus the worker |
+| `src/engine/` | Pure projection engine: `rules/` (tax figures by year), `tax.ts`, `rmd.ts`, `projection.ts`, `monteCarlo.ts`, `realMarkets.ts`, `openings.ts`, `marketHistory.ts`, `historical.ts`, `levers.ts`, `display.ts`, plus the worker |
 | `src/storage/` | Storage adapters (`adapter.ts`, `pocketbase.ts`), plans without an account (`visit.ts`, `kept.ts`) and versioned `.json` import/export |
 | `src/state/` | Pure undo/redo history (`planHistory.ts`) and `usePlanStore.ts` |
 | `src/ui/` | Tokens (`tokens.css`), frame and page styles (`app.css`), `router.ts`, primitives (`components/`), and zero-dependency SVG charts (`charts/`) |
@@ -42,6 +42,7 @@ Notes for anyone who changes the code, people and coding agents alike. Open only
 | `pb_hooks/admin.pb.js` | Creates the first admin from `PB_ADMIN_EMAIL` and `PB_ADMIN_PASSWORD`; never changes an existing one |
 | `pb_hooks/cache.pb.js` | Browser cache headers |
 | `scripts/smoke-test.sh` | End-to-end check of a built image; also runs in GitHub Actions |
+| `scripts/early-markets.mjs` | Works out the market figures of 1900 to 1927 from a file you give it, and checks the method |
 | `scripts/check.sh` | One-command quality gate: TypeScript, Vitest, ESLint, production build |
 | `public/` | PWA manifest, service worker, icons |
 | `docker/entrypoint.sh` | Data folder checks, PocketBase start |

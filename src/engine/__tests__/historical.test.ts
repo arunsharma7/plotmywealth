@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getDefaultPlan } from "../defaults";
-import { HISTORICAL_RETURNS, historicalStarts, runHistoricalSimulation } from "../historical";
+import { HISTORICAL_RETURNS, MARKET_YEARS, historicalStarts, runHistoricalSimulation } from "../historical";
 
 function planFrom(currentAge: number, maxAge: number) {
   const plan = getDefaultPlan();
@@ -11,6 +11,15 @@ function planFrom(currentAge: number, maxAge: number) {
 describe("market history", () => {
   it("covers every year from 1928 to 2025", () => {
     expect(HISTORICAL_RETURNS.map((item) => item.year)).toEqual(Array.from({ length: 98 }, (_, i) => 1928 + i));
+  });
+
+  it("goes back to 1900 with the same figures from 1928 on", () => {
+    expect(MARKET_YEARS.map((item) => item.year)).toEqual(Array.from({ length: 126 }, (_, i) => 1900 + i));
+    expect(MARKET_YEARS.slice(28)).toEqual(HISTORICAL_RETURNS);
+    const year = (value: number) => MARKET_YEARS.find((item) => item.year === value);
+    expect(year(1907)?.stocks).toBeCloseTo(-0.2951, 6);
+    expect(year(1921)?.bonds).toBeCloseTo(0.1073, 6);
+    expect(year(1917)?.inflation).toBeCloseTo(0.1784, 6);
   });
 
   it("holds bond returns and not bond yields", () => {

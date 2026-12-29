@@ -1,8 +1,10 @@
-import { BOND_RETURN, FIXED_RULES, RULES_2027, TRUST_FUND } from "../../engine";
+import { REAL_MARKETS } from "../../edition";
+import { BOND_RETURN, FIXED_RULES, realReturnOver, RULES_2027, TRUST_FUND } from "../../engine";
 import type { PlanData, PlanSettings } from "../../types";
 import { formatPercent } from "../../ui/charts";
 import { Mark, NumberInput, Page, Section, SettingRow, Switch } from "../../ui/components";
 import { SourceList } from "../explain/SourceList";
+import { DATA_CREDIT, DATA_NOTE, FIRST_YEAR, HISTORY } from "../markets";
 import { realReturn } from "../plan/labels";
 
 export interface AssumptionsViewProps {
@@ -21,6 +23,7 @@ export function AssumptionsView({ plan, onChange }: AssumptionsViewProps) {
       {options.map(([id, text]) => <option key={id} value={id}>{text}</option>)}
     </select>
   );
+  const past = realReturnOver(FIRST_YEAR, HISTORY.length, 1);
   const ownBenefit = plan.income.some((item) => item.incomeType === "socialSecurity");
   const hasHouse = plan.realAssets.some((item) => item.assetType === "house");
 
@@ -60,7 +63,7 @@ export function AssumptionsView({ plan, onChange }: AssumptionsViewProps) {
 
         <Section title="Markets and prices">
           <div>
-            <SettingRow title="Stocks return" note="A year on average, before inflation">{percent(settings.expectedReturn ?? 0.07, (expectedReturn) => patch({ expectedReturn }), -10, 20)}</SettingRow>
+            <SettingRow title="Stocks return" note={REAL_MARKETS ? "Growth a year, compounded, before inflation" : "A year on average, before inflation"}>{percent(settings.expectedReturn ?? 0.07, (expectedReturn) => patch({ expectedReturn }), -10, 20)}</SettingRow>
             <SettingRow title="Share in stocks" note={`The other ${Math.round(settings.bondAllocation * 100)}% is in bonds, at ${formatPercent(BOND_RETURN, 0)} a year`}>
               {percent(settings.stockAllocation, (stocks) => patch({ stockAllocation: stocks, bondAllocation: Math.round((1 - stocks) * 1e6) / 1e6 }), 0, 100)}
             </SettingRow>
@@ -73,6 +76,13 @@ export function AssumptionsView({ plan, onChange }: AssumptionsViewProps) {
               onChange={(badStart) => patch({ badStart })}
             />
           </div>
+          {REAL_MARKETS && past !== null && (
+            <p className="pmw-small">
+              Ups and downs come from real markets since {FIRST_YEAR}, moved to the averages above. We don't use history's own
+              averages: US stocks grew {formatPercent(past)} a year after inflation in that time, and your plan
+              assumes {formatPercent((1 + (settings.expectedReturn ?? 0.07)) / (1 + settings.inflationRate) - 1)}. {DATA_NOTE} {DATA_CREDIT}
+            </p>
+          )}
         </Section>
 
         <Section title="Tax and benefits">

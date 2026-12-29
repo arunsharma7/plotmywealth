@@ -1,10 +1,12 @@
 import type { ReactNode } from "react";
+import { REAL_MARKETS } from "../../edition";
 import {
-  BOND_RETURN, BOND_SWING, DEFAULT_RUNS, FIXED_RULES, HISTORY_SOURCES, RULES_2027, STOCK_SWING,
+  BOND_RETURN, BOND_SWING, DEFAULT_RUNS, EARLY_SOURCE, FIXED_RULES, HISTORY_SOURCES, marketsForPlan, OPENINGS, RULES_2027, STOCK_SWING, STRETCH_YEARS, swingOf,
 } from "../../engine";
 import type { PlanData, YearlySnapshot } from "../../types";
 import { formatPercent, roundCurrency } from "../../ui/charts";
 import { Lines } from "../../ui/components";
+import { DATA_CREDIT, DATA_NOTE, FIRST_YEAR, OPENING_WORDS } from "../markets";
 import { SourceList } from "./SourceList";
 import type { ExplainTopic } from "./topics";
 
@@ -18,26 +20,33 @@ export function ExplainPanel({ topic, plan, snapshots }: {
   const expected = settings.expectedReturn ?? 0.07;
 
   if (topic === "success") {
+    const swing = REAL_MARKETS ? swingOf(marketsForPlan(settings)) : { stocks: STOCK_SWING, bonds: BOND_SWING };
+    const average = REAL_MARKETS ? "Growth a year, compounded, and the usual swing" : "Average a year, and the usual swing";
     return (
       <div className="pmw-explain">
         <p>
-          We play your plan forward {DEFAULT_RUNS.toLocaleString("en-US")} times. Each time, every year gets its own random
-          return for stocks and bonds. A future counts as lasting when every bill is paid in every year to age {settings.maxAge}.
+          We play your plan forward {DEFAULT_RUNS.toLocaleString("en-US")} times. {REAL_MARKETS
+            ? `Each time it runs through real years since ${FIRST_YEAR}, about ${STRETCH_YEARS} in a row before it jumps to another time. So crashes, inflation and recoveries come the way they really did.`
+            : "Each time, every year gets its own random return for stocks and bonds."} A future counts as lasting when every bill is paid in every year to age {settings.maxAge}.
           One short year is a miss, even if later years recover.
         </p>
         <Lines items={[
-          { id: "stocks", title: "Stocks", meta: "Average a year, and the usual swing", value: `${formatPercent(expected)} ± ${formatPercent(STOCK_SWING, 0)}` },
-          { id: "bonds", title: "Bonds", meta: "Average a year, and the usual swing", value: `${formatPercent(BOND_RETURN)} ± ${formatPercent(BOND_SWING, 0)}` },
+          { id: "stocks", title: "Stocks", meta: average, value: `${formatPercent(expected)} ± ${formatPercent(swing.stocks, 0)}` },
+          { id: "bonds", title: "Bonds", meta: average, value: `${formatPercent(BOND_RETURN)} ± ${formatPercent(swing.bonds, 0)}` },
           { id: "mix", title: "Your mix", meta: "Stocks and bonds", value: `${formatPercent(settings.stockAllocation, 0)} / ${formatPercent(settings.bondAllocation, 0)}` },
           { id: "inflation", title: "Inflation", value: formatPercent(settings.inflationRate) },
         ]} />
         <p>
           The same {DEFAULT_RUNS.toLocaleString("en-US")} markets are used each time, so a change in the answer comes from your
-          change and not from luck. Another set of random markets would move it by a few futures in 100, so treat small
+          change and not from luck. Another set of {REAL_MARKETS ? "futures" : "random markets"} would move it by a few futures in 100, so treat small
           differences as a tie.
         </p>
         {settings.badStart && <p>Your plan is also set to retire into a bad start: its first ten years without work repeat 1965 to 1974 in every future.</p>}
-        <p>The test knows nothing about today's market. Real years are not random either: bad years can come in a row.</p>
+        <p>
+          {REAL_MARKETS
+            ? "The ups and downs are history's, and the averages are your plan's own. The test knows nothing about today's market, and it can only reshuffle what has happened before, in the US."
+            : "The test knows nothing about today's market. Real years are not random either: bad years can come in a row."}
+        </p>
       </div>
     );
   }
@@ -99,7 +108,19 @@ export function ExplainPanel({ topic, plan, snapshots }: {
           and interest together. We take real inflation out of each year and put your own inflation figure back in, so all
           amounts stay in today's dollars.
         </p>
-        <SourceList sources={HISTORY_SOURCES} />
+        {REAL_MARKETS && <p>{DATA_NOTE}</p>}
+        <SourceList sources={REAL_MARKETS ? [...HISTORY_SOURCES, EARLY_SOURCE] : HISTORY_SOURCES} />
+        {REAL_MARKETS && <p>{DATA_CREDIT}</p>}
+      </div>
+    );
+  }
+
+  if (topic === "openings") {
+    return (
+      <div className="pmw-explain">
+        <p>We sort every future by its first ten years of retirement, after inflation. These years decide most plans: money taken out after a fall isn't there for the recovery.</p>
+        <Lines items={OPENINGS.map((id) => ({ id, title: OPENING_WORDS[id].name, meta: OPENING_WORDS[id].rule }))} />
+        <p>High inflation is checked first, then a crash or slump, then a long bull. The groups come from what markets really did, so they are the same size whatever you own. Together they make up your answer.</p>
       </div>
     );
   }

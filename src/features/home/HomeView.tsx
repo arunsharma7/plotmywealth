@@ -5,6 +5,7 @@ import type { PlanData, YearlySnapshot } from "../../types";
 import { FanChart, formatCompactCurrency, roundCurrency, TimeChart, useRoomBelow } from "../../ui/charts";
 import { Button, Explained, Facts, Lines, Mark, Notes, Page, Section, Sources } from "../../ui/components";
 import type { ExplainTopic } from "../explain/topics";
+import { TESTED_AGAINST } from "../markets";
 import type { PageId } from "../pages";
 import { planEvents } from "../planEvents";
 import type { EditableItemType } from "../types";
@@ -87,7 +88,7 @@ export function HomeView({
       lead={(
         <>
           {working ? `${example ? "This person stops" : "You stop"} work at ${retirementAge}, in ${retirementYear}. ` : `You are ${settings.currentAge}, and retired. `}
-          Tested against 1,000 simulated markets, in today's dollars.{" "}
+          Tested against {TESTED_AGAINST}, in today's dollars.{" "}
           <Explained onClick={() => onExplain("success")}>See how this is worked out</Explained>
         </>
       )}

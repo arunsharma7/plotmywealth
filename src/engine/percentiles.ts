@@ -1,5 +1,6 @@
 import type { PlanSettings, YearlySnapshot } from "../types";
 import { todayFactor } from "./display";
+import type { OpeningId } from "./openings";
 
 export interface SimulationYear {
   age: number;
@@ -24,11 +25,22 @@ export interface RunOutcome {
   leanestYear?: number;
   /** First market year of a run through real history. */
   startYear?: number;
+  /** How its first ten years of retirement went, in futures made of real years. */
+  opening?: OpeningId;
+}
+
+/** The futures that share one kind of start into retirement. */
+export interface OpeningResult {
+  id: OpeningId;
+  count: number;
+  years: SimulationYear[];
 }
 
 export interface SimulationResult {
   years: SimulationYear[];
   runs: RunOutcome[];
+  /** Only for futures made of real years. The counts add up to all runs. */
+  openings?: OpeningResult[];
 }
 
 export const EMPTY_RESULT: SimulationResult = { years: [], runs: [] };
