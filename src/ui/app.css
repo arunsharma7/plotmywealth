@@ -400,6 +400,8 @@ button.pmw-line:hover .pmw-line-title { text-decoration: underline; text-underli
 .pmw-lever-bar span { background: var(--band-inner); }
 .pmw-lever-bar .gain { background: var(--series-forest); }
 .pmw-lever-bar .drop { background: var(--loss); }
+.pmw-opening small { display: block; font-size: 0.8125rem; font-weight: 400; color: var(--details); }
+.pmw-opening[aria-pressed="true"] { background: var(--sub); }
 .pmw-lever-value { font-family: var(--font-display); font-weight: 600; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 
 /* ─── Stress test, What if, Compare ─── */

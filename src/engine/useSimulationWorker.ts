@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { REAL_MARKETS } from "../edition";
 import type { PlanData } from "../types";
 import { simulationToday } from "./display";
 import { EMPTY_RESULT, type SimulationResult } from "./percentiles";
@@ -65,7 +66,7 @@ export function useSimulations(
           if (open === 0) finish(all, null);
         });
         worker.addEventListener("error", (event: ErrorEvent) => finish([], event.message || "The simulation stopped"));
-        const request: SimulationWorkerRequest = { id: 1, kind, plans: plans.slice(from, to), runs };
+        const request: SimulationWorkerRequest = { id: 1, kind, plans: plans.slice(from, to), runs, realMarkets: REAL_MARKETS };
         worker.postMessage(request);
       }
     }, started.current ? START_DELAY_MS : 0);

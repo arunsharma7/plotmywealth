@@ -59,7 +59,7 @@ The engine is pure, synchronous TypeScript with no DOM or React dependencies. It
 | `levers.ts` | Changes that Home tries out, such as working longer or claiming Social Security later |
 | `display.ts` | Turns results into today's dollars. The engine itself works in the dollars of each year |
 | `defaults.ts` | `getDefaultPlan()` sample plan |
-| `example.ts` | The sample plan's 1,000 futures, worked out ahead of time (`exampleYears.json`), so that the welcome page and the example on Home show their chart at once. A test compares the file with the engine. After a change to the engine, the rules or the sample plan, write it again with `npx vitest run src/engine/__tests__/example.test.ts -u`. It holds first years up to 2030; add later ones in that test |
+| `example.ts` | The sample plan's 1,000 futures, worked out ahead of time (`exampleYears.json`, and `exampleYearsReal.json` for real markets), so that the welcome page and the example on Home show their chart at once. A test compares the file with the engine. After a change to the engine, the rules or the sample plan, write it again with `npx vitest run src/engine/__tests__/example.test.ts -u`. It holds first years up to 2030; add later ones in that test |
 | `index.ts` | Barrel re-export of all engine modules |
 | `sim.worker.ts` | Web Worker entry; receives `{ id, kind, plans, runs }` and posts `{ id, results }` or an error |
 | `useSimulationWorker.ts` | `useSimulation(plan)` and `useSimulations(plans)`; a newer request ends the previous worker |
@@ -161,6 +161,8 @@ The random source is seeded and every plan gets the same markets, so a change in
 1. **Stretches:** it starts at a random year since 1900 and goes on year by year, with a 1 in 10 chance each year of jumping to another random year. So stocks, bonds and inflation of a year stay together, and so do crashes and recoveries.
 2. **Level:** each year's own inflation is taken out and the plan's is put in. Then stocks and bonds are moved so that they compound at the plan's own averages. History gives the ups and downs, never the average.
 3. **Openings:** `openings.ts` sorts each future by its first ten years of retirement: high inflation, crash or slump, long bull, or ordinary. The first rule that fits wins. It looks at what really happened, with a fixed mix, so the shares don't depend on what the plan holds. The four groups add up to the headline.
+
+`REAL_MARKETS` in `src/edition.ts` picks the model for the pages, and the history they show. It is on in the app and off in the public build, until it has been tried at home. The words for it are in `src/features/markets.ts`.
 
 ### Historical model
 

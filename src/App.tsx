@@ -48,7 +48,7 @@ import { WithdrawalsView } from "./features/withdrawals/WithdrawalsView";
 import { WhatIfView } from "./features/whatif/WhatIfView";
 import type { PlanChanges, PlanData } from "./types";
 import { downloadText } from "./storage";
-import { HAS_ACCOUNTS } from "./edition";
+import { HAS_ACCOUNTS, REAL_MARKETS } from "./edition";
 import { usePlanStore } from "./state/usePlanStore";
 import { Button, CommandPalette, Page, type CommandItem } from "./ui/components";
 import { useRoute } from "./ui/router";
@@ -109,7 +109,7 @@ function WorkbenchApp() {
   const entry: EntryId | null = asked ?? (store.stage === "none" && path === "" ? (store.currentUser || store.answers ? "start" : "welcome") : null);
   const example = isExamplePlan(plan);
   // Home needs only the yearly figures. The other pages wait for the runs behind them.
-  const ready = useMemo(() => (simulation.years.length > 0 ? null : savedExampleResult(plan)), [simulation, plan]);
+  const ready = useMemo(() => (simulation.years.length > 0 ? null : savedExampleResult(plan, REAL_MARKETS)), [simulation, plan]);
   const success = successOf(ready ?? simulation);
 
   const open = useCallback((next: EntryId) => {

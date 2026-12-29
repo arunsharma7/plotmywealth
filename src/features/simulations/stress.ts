@@ -1,4 +1,4 @@
-import { realReturnOver, successOf, type Factor, type RunOutcome, type SimulationResult } from "../../engine";
+import { realReturnOver, successOf, type Factor, type OpeningId, type RunOutcome, type SimulationResult } from "../../engine";
 import { outOf100 } from "../home/phrases";
 
 export interface Hundred {
@@ -17,6 +17,38 @@ export function hundredOf(result: SimulationResult, maxAge: number, fromAge: num
   const earlyRuns = result.runs.filter((run) => run.failedAge !== null && run.failedAge < splitAge).length;
   const early = Math.min(failed, Math.round((earlyRuns / Math.max(1, result.runs.length)) * 100));
   return { lasting, late: failed - early, early, splitAge };
+}
+
+export interface OpeningRow {
+  id: OpeningId;
+  /** Out of 100 futures. The shares add up to 100. */
+  share: number;
+  /** Futures that last, out of 100 that begin this way. */
+  lasts: number;
+}
+
+export function openingRows(result: SimulationResult): OpeningRow[] {
+  const openings = result.openings ?? [];
+  const total = openings.reduce((sum, item) => sum + item.count, 0);
+  const exact = openings.map((item) => (item.count / Math.max(1, total)) * 100);
+  const shares = exact.map(Math.floor);
+  // What rounding down leaves over goes to the largest remainders.
+  const order = exact.map((_, index) => index).sort((a, b) => (exact[b] - shares[b]) - (exact[a] - shares[a]));
+  const left = 100 - shares.reduce((sum, value) => sum + value, 0);
+  order.slice(0, left).forEach((index) => { shares[index] += 1; });
+  return openings.map((item, index) => ({ id: item.id, share: shares[index], lasts: outOf100(item.years.at(-1)?.successRate ?? 0) }));
+}
+
+/** The futures that begin one way, as a result of their own. */
+export function onlyOpening(result: SimulationResult, id: OpeningId | null): SimulationResult {
+  const own = result.openings?.find((item) => item.id === id);
+  return own ? { years: own.years, runs: result.runs.filter((run) => run.opening === id) } : result;
+}
+
+/** The start that hurts this plan most, when it stands out from the answer for all futures. */
+export function weakestOpening(rows: readonly OpeningRow[], score: number): OpeningId | null {
+  const [weakest] = [...rows].sort((a, b) => a.lasts - b.lasts);
+  return weakest && score - weakest.lasts > 5 ? weakest.id : null;
 }
 
 export interface HardStart {

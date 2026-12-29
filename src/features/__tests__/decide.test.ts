@@ -3,7 +3,7 @@ import { applyChanges, factorsOf, getDefaultPlan, runHistoricalSimulation, runMo
 import { splitWork } from "../../engine/useSimulationWorker";
 import type { PlanData } from "../../types";
 import { compareRows, scoreOf, verdictOf, type Contender } from "../compare/rows";
-import { hardestStarts, hundredOf, rankFactors } from "../simulations/stress";
+import { hardestStarts, hundredOf, onlyOpening, openingRows, rankFactors, weakestOpening } from "../simulations/stress";
 
 const result = (successRate: number, failedAges: number[] = [], runs = 1000): SimulationResult => ({
   years: [{ age: 95, year: 2086, p10: 0, p25: 0, p50: 0, p75: 0, p90: 0, successRate }],
@@ -22,6 +22,28 @@ describe("a hundred squares", () => {
   it("show one miss even when only one run in a thousand fails", () => {
     expect(hundredOf(result(99.9, [90]), 95, 45)).toMatchObject({ lasting: 99, late: 1, early: 0 });
     expect(hundredOf(result(100), 95, 45)).toMatchObject({ lasting: 100, late: 0, early: 0 });
+  });
+});
+
+describe("the four ways retirement can begin", () => {
+  const part = (id: "bull" | "ordinary" | "slump", count: number, successRate: number) => ({ id, count, years: result(successRate).years });
+  const all: SimulationResult = {
+    ...result(80), runs: [{ failedAge: 70, endSavings: 0, opening: "slump" }, { failedAge: null, endSavings: 5, opening: "bull" }],
+    openings: [part("bull", 333, 100), part("ordinary", 333, 80), part("slump", 334, 60)],
+  };
+
+  it("have shares that add up to 100", () => {
+    const rows = openingRows(all);
+    expect(rows.map((row) => row.share)).toEqual([33, 33, 34]);
+    expect(rows.map((row) => row.lasts)).toEqual([100, 80, 60]);
+    expect(openingRows(result(80))).toEqual([]);
+  });
+
+  it("can be looked at one at a time, and name the weak spot only when it stands out", () => {
+    expect(onlyOpening(all, "slump")).toMatchObject({ years: [{ successRate: 60 }], runs: [{ failedAge: 70 }] });
+    expect(onlyOpening(all, null)).toBe(all);
+    expect(weakestOpening(openingRows(all), 80)).toBe("slump");
+    expect(weakestOpening(openingRows(all), 65)).toBeNull();
   });
 });
 
