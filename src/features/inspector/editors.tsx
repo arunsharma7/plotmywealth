@@ -1,8 +1,8 @@
-import { claimingFactor, eventYear } from "../../engine";
+import { claimingFactor, datedYears, eventYear, loanPayoffSummary } from "../../engine";
 import type {
   AccountType, CashFlowPriority, DefinedContributionAccount, Expense, IncomeSource, Liability, PlanData, PlanEvent, RealAsset,
 } from "../../types";
-import { Field, NumberInput, Switch } from "../../ui/components";
+import { Field, NumberInput, Segmented, Switch } from "../../ui/components";
 import { ACCOUNT_LABELS, INCOME_LABELS } from "../plan/labels";
 
 interface EditorProps<T> {
@@ -51,38 +51,108 @@ const ownerOptions = (joint: boolean): readonly (readonly ["me" | "partner" | "j
 
 const isCouple = ({ settings }: PlanData): boolean => settings.partnerAge !== undefined || settings.filingStatus === "marriedFilingJointly";
 
+const isOnce = (item: Pick<IncomeSource | Expense, "startYear" | "endYear" | "startEvent" | "endEvent">): boolean =>
+  !item.startEvent && !item.endEvent && item.endYear !== undefined && item.endYear === item.startYear;
+
 /** Start and end. Each can be a year, or an event that it then follows. */
 function Dates({ item, plan, patch }: EditorProps<IncomeSource | Expense>) {
   const { settings } = plan;
   type Start = "now" | "year" | PlanEvent;
   type End = "never" | "year" | PlanEvent;
+  const oneTime = isOnce(item);
+  const isPartner = "owner" in item && item.owner === "partner" && settings.partnerAge !== undefined;
+  const baseAge = isPartner ? settings.partnerAge! : settings.currentAge;
+  const ageOf = (year: number) => baseAge + year - settings.currentYear;
+  const yearOf = (age: number) => settings.currentYear + Math.round(age) - baseAge;
+  const resolvedStartYear = datedYears(item, settings).startYear;
+  const resolvedEndYear = datedYears(item, settings).endYear;
   const start: Start = item.startEvent ?? (item.startYear <= settings.currentYear ? "now" : "year");
   const end: End = item.endEvent ?? (item.endYear === undefined ? "never" : "year");
+  const setStart = (nextStartYear: number) => patch({
+    startYear: nextStartYear,
+    ...(resolvedEndYear !== undefined && nextStartYear > resolvedEndYear ? { endEvent: undefined, endYear: nextStartYear } : {}),
+  });
+  const setEnd = (nextEndYear: number) => patch({ endYear: Math.max(resolvedStartYear, nextEndYear) });
   return (
     <>
-      <div className="pmw-field-grid">
-        <Choice<Start>
-          label="Starts" value={start}
-          options={[["now", "Now"], ["retirement", "When you retire"], ["medicare", "At 65, with Medicare"], ["year", "In a year"]]}
-          onChange={(next) => patch(next === "retirement" || next === "medicare" ? { startEvent: next }
-            : { startEvent: undefined, startYear: next === "now" ? settings.currentYear : Math.max(item.startYear, settings.currentYear + 1) })}
+      <Field label="How often">
+        <Segmented
+          ariaLabel="How often"
+          value={oneTime ? "once" : "recurring"}
+          options={[{ value: "recurring", label: "Every year" }, { value: "once", label: "Just once" }]}
+          onChange={(mode) => {
+            // Clicking the tab that is already on must not move dates (e.g. an ended one-time item, or an event end).
+            if (mode === "once" && oneTime) return;
+            if (mode === "recurring" && !oneTime) return;
+            if (mode === "once") {
+              const year = Math.max(settings.currentYear, resolvedStartYear);
+              patch({ startEvent: undefined, endEvent: undefined, startYear: year, endYear: year, changeMode: "none", changeRate: undefined });
+            } else {
+              patch({ endEvent: undefined, endYear: undefined });
+            }
+          }}
         />
-        <Choice<End>
-          label="Ends" value={end}
-          options={[["never", "Never"], ["retirement", "When you retire"], ["medicare", "At 65, with Medicare"], ["year", "After a year"]]}
-          onChange={(next) => patch(next === "retirement" || next === "medicare" ? { endEvent: next }
-            : { endEvent: undefined, endYear: next === "never" ? undefined : item.endYear ?? eventYear("retirement", settings) })}
-        />
-      </div>
-      {(start === "year" || end === "year") && (
-        <div className="pmw-field-grid">
-          {start === "year"
-            ? <Field label="First year"><NumberInput value={item.startYear} min={1950} max={2200} onChange={(next) => next !== undefined && patch({ startYear: Math.round(next) })} /></Field>
-            : <span />}
-          {end === "year" && (
-            <Field label="Last year"><NumberInput value={item.endYear} min={1950} max={2200} onChange={(next) => next !== undefined && patch({ endYear: Math.round(next) })} /></Field>
+      </Field>
+      {oneTime ? (
+        <Field label={isPartner ? "At partner's age" : "At age"} hint={`In ${item.startYear}`}>
+          <NumberInput
+            min={0} max={120} value={ageOf(item.startYear)}
+            onChange={(next) => {
+              if (next === undefined) return;
+              const year = yearOf(next);
+              patch({ startYear: year, endYear: year });
+            }}
+          />
+        </Field>
+      ) : (
+        <>
+          <div className="pmw-field-grid">
+            <Choice<Start>
+              label="Starts" value={start}
+              options={[["now", "Now"], ["retirement", "When you retire"], ["medicare", "At 65, with Medicare"], ["year", "At an age"]]}
+              onChange={(next) => {
+                if (next === "retirement" || next === "medicare") {
+                  patch({ startEvent: next });
+                  return;
+                }
+                const nextStartYear = next === "now" ? settings.currentYear : Math.max(item.startYear, settings.currentYear + 1);
+                patch({
+                  startEvent: undefined,
+                  startYear: nextStartYear,
+                  ...(resolvedEndYear !== undefined && nextStartYear > resolvedEndYear ? { endEvent: undefined, endYear: nextStartYear } : {}),
+                });
+              }}
+            />
+            <Choice<End>
+              label="Ends" value={end}
+              options={[["never", "Never"], ["retirement", "When you retire"], ["medicare", "At 65, with Medicare"], ["year", "Through an age"]]}
+              onChange={(next) => {
+                if (next === "retirement" || next === "medicare") patch({ endEvent: next });
+                else if (next === "never") patch({ endEvent: undefined, endYear: undefined });
+                else patch({ endEvent: undefined, endYear: Math.max(resolvedStartYear, item.endYear ?? eventYear("retirement", settings)) });
+              }}
+            />
+          </div>
+          {(start === "year" || end === "year") && (
+            <div className="pmw-field-grid">
+              {start === "year"
+                ? (
+                  <Field label={isPartner ? "Partner's start age" : "Start age"} hint={`In ${item.startYear}`}>
+                    <NumberInput min={0} max={120} value={ageOf(item.startYear)} onChange={(next) => next !== undefined && setStart(yearOf(next))} />
+                  </Field>
+                )
+                : <span />}
+              {end === "year" && (
+                <Field label={isPartner ? "Partner's last age" : "Last age"} hint={item.endYear === undefined ? undefined : `In ${item.endYear}`}>
+                  <NumberInput
+                    min={ageOf(resolvedStartYear)} max={120} value={item.endYear === undefined ? undefined : ageOf(item.endYear)}
+                    onChange={(next) => next !== undefined && setEnd(yearOf(next))}
+                  />
+                </Field>
+              )}
+            </div>
           )}
-        </div>
+        </>
       )}
     </>
   );
@@ -134,6 +204,7 @@ export function AccountEditor({ item, plan, patch }: EditorProps<DefinedContribu
 export function IncomeEditor({ item, plan, patch }: EditorProps<IncomeSource>) {
   const { settings } = plan;
   const isBenefit = item.incomeType === "socialSecurity";
+  const oneTime = isOnce(item);
   const firstAge = item.owner === "partner" ? settings.partnerAge ?? settings.currentAge : settings.currentAge;
   const claimAge = Math.min(70, Math.max(62, firstAge + item.startYear - settings.currentYear));
   return (
@@ -149,7 +220,7 @@ export function IncomeEditor({ item, plan, patch }: EditorProps<IncomeSource>) {
       />
       <TextField label="Name" value={item.name} onChange={(name) => patch({ name })} />
       {isCouple(plan) && <Choice label="Whose it is" value={item.owner} options={ownerOptions(false) as readonly (readonly ["me" | "partner", string])[]} onChange={(owner) => patch({ owner })} />}
-      <Money label="Amount a year" hint={isBenefit ? `At ${claimAge}, in today's dollars. Your statement on ssa.gov has your own figure` : "Before tax, in today's dollars"} value={item.amount} onChange={(amount) => patch({ amount })} />
+      <Money label={oneTime ? "Amount" : "Amount a year"} hint={isBenefit ? `At ${claimAge}, in today's dollars. Your statement on ssa.gov has your own figure` : "Before tax, in today's dollars"} value={item.amount} onChange={(amount) => patch({ amount })} />
       {isBenefit ? (
         <Field label="From age" hint="62 to 70. Moving it changes the amount too">
           <NumberInput
@@ -164,11 +235,13 @@ export function IncomeEditor({ item, plan, patch }: EditorProps<IncomeSource>) {
       ) : (
         <>
           <Dates item={item} plan={plan} patch={patch} />
-          <Percent
-            label="Raise a year" hint="On top of inflation. 0% keeps up with prices" min={-10} max={20}
-            value={item.changeMode === "fixedGrowth" ? item.changeRate ?? 0 : 0}
-            onChange={(changeRate) => patch(changeRate === 0 ? { changeMode: "none", changeRate: undefined } : { changeMode: "fixedGrowth", changeRate })}
-          />
+          {!oneTime && (
+            <Percent
+              label="Raise a year" hint="On top of inflation. 0% keeps up with prices" min={-10} max={20}
+              value={item.changeMode === "fixedGrowth" ? item.changeRate ?? 0 : 0}
+              onChange={(changeRate) => patch(changeRate === 0 ? { changeMode: "none", changeRate: undefined } : { changeMode: "fixedGrowth", changeRate })}
+            />
+          )}
           <Switch label="Rises with inflation" description="Turn it off for a pension or annuity that stays the same in dollars" checked={item.currencyMode === "todaysCurrency"} onChange={(on) => patch({ currencyMode: on ? "todaysCurrency" : "actualCurrency" })} />
         </>
       )}
@@ -192,11 +265,25 @@ const CATEGORIES: readonly (readonly [Expense["category"], string])[] = [
 ];
 
 export function SpendingEditor({ item, plan, patch }: EditorProps<Expense>) {
+  const oneTime = isOnce(item);
   return (
     <>
       <TextField label="Name" value={item.name} onChange={(name) => patch({ name })} />
-      <Money label="Amount a year" hint={`In today's dollars, about $${Math.round(item.amount / 12).toLocaleString("en-US")} a month`} value={item.amount} onChange={(amount) => patch({ amount })} />
+      <Money
+        label={oneTime ? "Amount" : "Amount a year"}
+        hint={oneTime ? "In today's dollars" : `In today's dollars, about $${Math.round(item.amount / 12).toLocaleString("en-US")} a month`}
+        value={item.amount} onChange={(amount) => patch({ amount })}
+      />
       <Dates item={item} plan={plan} patch={patch} />
+      {!oneTime && (
+        <Percent
+          label="Change each year"
+          hint="On top of inflation. 0% keeps up with prices · try +2% for healthcare"
+          min={-20} max={20}
+          value={item.changeMode === "fixedGrowth" ? item.changeRate ?? 0 : 0}
+          onChange={(changeRate) => patch(changeRate === 0 ? { changeMode: "none", changeRate: undefined } : { changeMode: "fixedGrowth", changeRate })}
+        />
+      )}
       <Choice label="Kind" value={item.category} options={CATEGORIES} onChange={(category) => patch({ category })} />
       <Switch label="Must have" description="Nice-to-haves are the first to go when money is short" checked={item.isEssential} onChange={(isEssential) => patch({ isEssential })} />
       <Switch
@@ -236,6 +323,12 @@ const LOANS: readonly (readonly [Liability["liabilityType"], string])[] = [
 
 export function DebtEditor({ item, plan, patch }: EditorProps<Liability>) {
   const interest = (item.currentBalance * item.interestRate) / 12;
+  const payoff = loanPayoffSummary(item, plan.settings, plan);
+  // The payment field already warns when it doesn't cover interest; only a sale payoff is worth repeating here.
+  const insufficient = item.monthlyPayment <= interest && item.currentBalance > 0;
+  const payoffHint = insufficient && !payoff?.startsWith("Paid off when sold")
+    ? "When it runs out"
+    : payoff ?? "When it runs out";
   return (
     <>
       <TextField label="Name" value={item.name} onChange={(name) => patch({ name })} />
@@ -249,7 +342,7 @@ export function DebtEditor({ item, plan, patch }: EditorProps<Liability>) {
           : "Interest and principal. Leave it out of your spending"}
         value={item.monthlyPayment} onChange={(monthlyPayment) => patch({ monthlyPayment })}
       />
-      <OptionalNumber label="Pay off the rest in" min={plan.settings.currentYear} max={2200} value={item.payoffYear} placeholder="When it runs out" onChange={(payoffYear) => patch({ payoffYear })} />
+      <OptionalNumber label="Pay off the rest in" hint={payoffHint} min={plan.settings.currentYear} max={2200} value={item.payoffYear} placeholder="When it runs out" onChange={(payoffYear) => patch({ payoffYear })} />
       {plan.realAssets.length > 0 && (
         <Choice
           label="It paid for" hint="The loan is paid off when that is sold" value={item.linkedAssetId ?? ""}
@@ -262,9 +355,12 @@ export function DebtEditor({ item, plan, patch }: EditorProps<Liability>) {
 }
 
 export function RuleEditor({ item, plan, patch }: EditorProps<CashFlowPriority>) {
+  const { settings } = plan;
   const accounts = [["", "Pick an account"], ...plan.accounts.map((account) => [account.id, account.accountName] as const)] as readonly (readonly [string, string])[];
   const draws = item.action === "withdraw";
   const share = item.contributionType.startsWith("percent");
+  const ageOf = (year: number) => settings.currentAge + year - settings.currentYear;
+  const yearOf = (age: number) => settings.currentYear + Math.round(age) - settings.currentAge;
   return (
     <>
       <TextField label="Name" value={item.name} onChange={(name) => patch({ name })} />
@@ -285,6 +381,30 @@ export function RuleEditor({ item, plan, patch }: EditorProps<CashFlowPriority>)
           <Field label={share ? "Share" : "Amount a year"}>
             <NumberInput prefix={share ? undefined : "$"} suffix={share ? "%" : undefined} min={0} max={share ? 100 : undefined} value={item.contributionAmount} onChange={(next) => patch({ contributionAmount: next ?? 0 })} />
           </Field>
+          <div className="pmw-field-grid">
+            <Field label="Start age" hint={`In ${item.startYear}`}>
+              <NumberInput
+                min={0} max={120} value={ageOf(item.startYear)}
+                onChange={(next) => {
+                  if (next === undefined) return;
+                  const nextStartYear = yearOf(next);
+                  patch({
+                    startYear: nextStartYear,
+                    ...(item.endYear !== undefined && nextStartYear > item.endYear ? { endYear: nextStartYear } : {}),
+                  });
+                }}
+              />
+            </Field>
+            <Field label="Last age" hint={item.endYear === undefined ? "Stops automatically when you retire" : `In ${item.endYear}`}>
+              <NumberInput
+                optional min={ageOf(item.startYear)} max={120} value={item.endYear === undefined ? undefined : ageOf(item.endYear)}
+                placeholder="Until you retire"
+                onChange={(next) => next === undefined
+                  ? patch({ endYear: undefined })
+                  : patch({ endYear: Math.max(item.startYear, yearOf(next)) })}
+              />
+            </Field>
+          </div>
           <Field label="Place in the order" hint="1 is filled first"><NumberInput min={1} max={99} value={item.priority} onChange={(next) => next !== undefined && patch({ priority: Math.round(next) })} /></Field>
         </>
       )}

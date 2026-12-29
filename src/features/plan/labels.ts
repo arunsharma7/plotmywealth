@@ -11,7 +11,7 @@ export const INCOME_LABELS: Record<IncomeSource["incomeType"], string> = {
   salary: "Pay", socialSecurity: "Social Security", pension: "Pension", rentalIncome: "Rent you receive", annuity: "Annuity", other: "Other",
 };
 
-type Dated = Pick<IncomeSource | Expense, "startYear" | "endYear" | "startEvent" | "endEvent">;
+type Dated = Pick<IncomeSource | Expense, "startYear" | "endYear" | "startEvent" | "endEvent"> & { owner?: "me" | "partner" };
 
 /** When something runs, in words: "Now until you retire", "2031 to 2034". */
 export function whenLabel(item: Dated, settings: PlanSettings): string {
@@ -23,6 +23,12 @@ export function whenLabel(item: Dated, settings: PlanSettings): string {
   if (item.endEvent === "medicare") return `${start} until 65`;
   if (endYear === undefined) return start === "Now" ? "Now to the end" : `${start}`;
   if (endYear < settings.currentYear) return `Ended in ${endYear}`;
+  if (!item.startEvent && !item.endEvent && endYear === startYear && endYear >= settings.currentYear) {
+    const partner = item.owner === "partner" && settings.partnerAge !== undefined;
+    const baseAge = partner ? settings.partnerAge! : settings.currentAge;
+    const age = baseAge + startYear - settings.currentYear;
+    return partner ? `Once at partner's age ${age} (${startYear})` : `Once at age ${age} (${startYear})`;
+  }
   return start.startsWith("From 2") ? `${startYear} to ${endYear}` : `${start} until ${endYear}`;
 }
 

@@ -3,6 +3,9 @@ import { estimateSocialSecurity } from "./socialSecurity";
 
 export type SavingsKind = "401k" | "roth" | "brokerage" | "cash";
 
+/** How savings are split by account kind. Missing kinds count as zero. */
+export type SavingsBuckets = Partial<Record<SavingsKind, number>>;
+
 /** What the first five sentences ask. Amounts are for the household, in today's dollars. */
 export interface FirstAnswers {
   age: number;
@@ -12,8 +15,13 @@ export interface FirstAnswers {
   monthlySpending: number;
   savings: number;
   savingsKind: SavingsKind;
+  /** Optional account split. When set, it takes the place of the single savings total. */
+  buckets?: SavingsBuckets;
   retirementAge: number;
 }
+
+/** The order accounts are built in when the person breaks savings down by kind. */
+const BUCKET_ORDER: readonly SavingsKind[] = ["401k", "roth", "brokerage", "cash"];
 
 const SAVINGS: Record<SavingsKind, { type: AccountType; name: string }> = {
   "401k": { type: "401k", name: "401(k) and IRA" },
@@ -26,11 +34,11 @@ const SAVINGS: Record<SavingsKind, { type: AccountType; name: string }> = {
 const PLAN_UNTIL = 95;
 const BENEFIT_AGE = 67;
 
-function firstAccount(kind: SavingsKind, balance: number): DefinedContributionAccount {
+function firstAccount(kind: SavingsKind, balance: number, id = "savings"): DefinedContributionAccount {
   const { type, name } = SAVINGS[kind];
   const deferred = type === "401k";
   return {
-    id: "savings",
+    id,
     accountType: type,
     accountName: name,
     owner: "me",
@@ -81,7 +89,27 @@ export function planFromAnswers(answers: FirstAnswers, year: number, name = "My 
     income.push({ ...common, id: "income", incomeType: "pension", name: "Pension and other income", owner: "me", startYear: year, amount: yearlyPay });
   }
 
-  const guesses: PlanGuess[] = [...(working && yearlyPay > 0 ? ["socialSecurity" as const] : []), "returns", "spending", "accounts"];
+  let accounts: DefinedContributionAccount[];
+  let fewerGuesses: boolean;
+  if (answers.buckets === undefined) {
+    accounts = [firstAccount(answers.savingsKind, answers.savings)];
+    fewerGuesses = false;
+  } else {
+    accounts = BUCKET_ORDER
+      .map((kind) => ({ kind, amount: Math.max(0, answers.buckets?.[kind] ?? 0) }))
+      .filter(({ amount }) => amount > 0)
+      .map(({ kind, amount }) => firstAccount(kind, amount, `savings-${kind}`));
+    if (accounts.length === 0) accounts = [firstAccount("brokerage", 0, "savings-brokerage")];
+    // Two or more kinds told us the split; one kind is still a guess.
+    fewerGuesses = accounts.length >= 2;
+  }
+
+  const guesses: PlanGuess[] = [
+    ...(working && yearlyPay > 0 ? ["socialSecurity" as const] : []),
+    "returns",
+    "spending",
+    ...(fewerGuesses ? [] : ["accounts" as const]),
+  ];
   return {
     settings: {
       name,
@@ -102,7 +130,7 @@ export function planFromAnswers(answers: FirstAnswers, year: number, name = "My 
       surplus: "brokerage",
       guesses,
     },
-    accounts: [firstAccount(answers.savingsKind, answers.savings)],
+    accounts,
     income,
     expenses: [{
       ...{ currencyMode: "todaysCurrency" as const, changeMode: "none" as const },
