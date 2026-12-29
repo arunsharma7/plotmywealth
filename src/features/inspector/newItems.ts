@@ -1,6 +1,7 @@
 import { v4 as uuidv4 } from "uuid";
+import { eventYear } from "../../engine";
 import type { CashFlowPriority, DefinedContributionAccount, Expense, IncomeSource, Liability, PlanData, RealAsset } from "../../types";
-import type { EditableItemType } from "../types";
+import type { EditableItemType, ItemPreset } from "../types";
 
 export interface ItemOf {
   account: DefinedContributionAccount;
@@ -17,8 +18,8 @@ export const LIST = {
 } as const satisfies Record<EditableItemType, keyof PlanData>;
 
 /** New things start at zero, so that nothing made-up slips into the answer. */
-export function newItem<K extends EditableItemType>(type: K, plan: PlanData): ItemOf[K] {
-  const { currentYear } = plan.settings;
+export function newItem<K extends EditableItemType>(type: K, plan: PlanData, preset?: ItemPreset): ItemOf[K] {
+  const { currentYear, currentAge, maxAge } = plan.settings;
   const make: { [P in EditableItemType]: () => ItemOf[P] } = {
     account: () => ({
       id: uuidv4(), accountName: "", accountType: "401k", owner: "me", startingBalance: 0, costBasis: 0,
@@ -47,7 +48,68 @@ export function newItem<K extends EditableItemType>(type: K, plan: PlanData): It
       contributionsAreFixed: true, reduceEmployerContributionIfShort: false,
     }),
   };
-  return make[type]();
+  const item = make[type]();
+  if (type === "income" && (preset === "partTime" || preset === "windfall" || preset === "socialSecurity")) {
+    const income = item as ItemOf["income"];
+    if (preset === "partTime") {
+      const retirementYear = eventYear("retirement", plan.settings);
+      const lastYear = currentYear + Math.max(0, maxAge - currentAge);
+      // Already retired: retirement is in the past, so the work starts now instead of in a year that has gone.
+      if (retirementYear <= currentYear) {
+        return {
+          ...income, incomeType: "salary", name: "Part-time work", startEvent: undefined, startYear: currentYear,
+          endEvent: undefined, endYear: Math.min(lastYear, currentYear + 4), amount: 0,
+        } as ItemOf[K];
+      }
+      return {
+        ...income, incomeType: "salary", name: "Part-time work", startEvent: "retirement", endEvent: undefined, endYear: Math.min(lastYear, retirementYear + 4), amount: 0,
+      } as ItemOf[K];
+    }
+    if (preset === "windfall") {
+      const year = Math.min(currentYear + Math.max(0, maxAge - currentAge), Math.max(currentYear + 5, eventYear("retirement", plan.settings)));
+      return {
+        ...income, incomeType: "other", name: "One-time windfall", startEvent: undefined, endEvent: undefined, startYear: year, endYear: year, isTaxable: false, amount: 0,
+      } as ItemOf[K];
+    }
+    return {
+      ...income, incomeType: "socialSecurity", name: "Social Security",
+      startYear: Math.min(currentYear + Math.max(0, maxAge - currentAge), currentYear + Math.max(0, 67 - currentAge)),
+      endEvent: undefined, endYear: undefined, includeCOLA: true, amount: 0,
+    } as ItemOf[K];
+  }
+  if (type === "asset" && (preset === "overseasAsset" || preset === "futurePurchase")) {
+    const asset = item as ItemOf["asset"];
+    if (preset === "overseasAsset") {
+      return {
+        ...asset, assetType: "overseas", name: "Overseas property", purchaseYear: currentYear, purchasePrice: 0, currentValue: 0,
+        growthRate: plan.settings.inflationRate, saleCostPercent: 0,
+      } as ItemOf[K];
+    }
+    const lastPlanYear = currentYear + Math.max(0, maxAge - currentAge);
+    const purchaseYear = currentAge >= maxAge
+      ? currentYear
+      : Math.min(lastPlanYear, Math.max(currentYear + 1, eventYear("retirement", plan.settings)));
+    return {
+      ...asset, assetType: "house", name: "Future home", purchaseYear, purchasePrice: 0, currentValue: 0,
+      growthRate: plan.settings.inflationRate, saleCostPercent: 6,
+    } as ItemOf[K];
+  }
+  if (type === "expense" && (preset === "medicalPhase" || preset === "oneTimeCost")) {
+    const expense = item as ItemOf["expense"];
+    if (preset === "medicalPhase") {
+      return {
+        ...expense, name: "Long-term care or medical phase", category: "healthcare",
+        startYear: currentYear + Math.max(0, Math.min(maxAge, 85) - currentAge),
+        endYear: currentYear + Math.max(0, Math.min(maxAge, 90) - currentAge),
+        changeMode: "fixedGrowth", changeRate: 0.02, isEssential: true, amount: 0,
+      } as ItemOf[K];
+    }
+    const year = currentYear + Math.max(0, Math.min(maxAge - currentAge, 5));
+    return {
+      ...expense, name: "One-time big cost", category: "other", startYear: year, endYear: year, isEssential: false, amount: 0,
+    } as ItemOf[K];
+  }
+  return item;
 }
 
 /**

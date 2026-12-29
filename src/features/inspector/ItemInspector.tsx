@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { PlanData } from "../../types";
 import { Button } from "../../ui/components";
-import type { EditableItemType } from "../types";
+import type { EditableItemType, ItemPreset } from "../types";
 import { AccountEditor, AssetEditor, DebtEditor, IncomeEditor, RuleEditor, SpendingEditor } from "./editors";
 import { LIST, newItem, withNewItem, type ItemOf } from "./newItems";
 
@@ -9,6 +9,7 @@ export interface ItemInspectorProps {
   itemType: EditableItemType;
   /** Null to add a new one. */
   itemId: string | null;
+  preset?: ItemPreset;
   plan: PlanData;
   onUpdatePlan: (updater: (current: PlanData) => PlanData) => void;
   onClose: () => void;
@@ -17,8 +18,8 @@ export interface ItemInspectorProps {
 type AnyItem = ItemOf[EditableItemType];
 
 /** An existing thing changes the plan as you type. A new one waits for the button. */
-export function ItemInspector({ itemType, itemId, plan, onUpdatePlan, onClose }: ItemInspectorProps) {
-  const [draft, setDraft] = useState<AnyItem>(() => newItem(itemType, plan));
+export function ItemInspector({ itemType, itemId, preset, plan, onUpdatePlan, onClose }: ItemInspectorProps) {
+  const [draft, setDraft] = useState<AnyItem>(() => newItem(itemType, plan, preset));
   const [asking, setAsking] = useState(false);
   const list = LIST[itemType];
   const item = itemId === null ? draft : (plan[list] as AnyItem[]).find((entry) => entry.id === itemId);

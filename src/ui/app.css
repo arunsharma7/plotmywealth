@@ -459,7 +459,7 @@ button.pmw-line:hover .pmw-line-title { text-decoration: underline; text-underli
 .pmw-range { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: 0 12px; }
 .pmw-range label { font-weight: 600; }
 .pmw-range output { font-family: var(--font-display); font-size: 1.125rem; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
-.pmw-range input { grid-column: 1 / -1; width: 100%; height: 44px; margin: 0; accent-color: var(--series-forest); cursor: pointer; touch-action: pan-y; }
+.pmw-range input { grid-column: 1 / -1; width: 100%; height: 44px; margin: 0; accent-color: var(--ink); cursor: pointer; touch-action: pan-y; }
 
 .pmw-chips { display: flex; flex-wrap: wrap; gap: 8px; border: 0; }
 .pmw-chips legend { padding: 0 0 8px; }
@@ -1034,4 +1034,54 @@ button.pmw-line:hover .pmw-line-title { text-decoration: underline; text-underli
   .pmw-paper .pmw-facts[data-count] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .pmw-paper thead { display: table-header-group; }
   .pmw-paper tr, .pmw-paper figure, .pmw-paper .pmw-facts, .pmw-paper .pmw-source-list li { break-inside: avoid; }
+}
+
+/* ─── Life timeline ─── */
+
+.pmw-timeline { margin: 0; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.pmw-timeline-measure { width: 100%; min-width: 0; }
+.pmw-timeline-desktop { width: 100%; min-width: 0; }
+.pmw-timeline-svg { display: block; width: 100%; height: auto; overflow: visible; }
+.pmw-timeline-axis { stroke: var(--rule); stroke-width: 1; }
+.pmw-timeline-tick-line { stroke: var(--rule); stroke-width: 1; }
+.pmw-timeline-tick { fill: var(--details); font-family: var(--font-sans); font-size: 12px; font-variant-numeric: tabular-nums; }
+.pmw-timeline-span { opacity: 0.72; }
+.pmw-timeline-span-work { fill: var(--money-work); }
+.pmw-timeline-span-terracotta { fill: var(--series-terracotta); }
+.pmw-timeline-span-amber { fill: var(--series-amber); }
+.pmw-timeline-mark { cursor: pointer; outline: none; }
+.pmw-timeline-stem { stroke: var(--rule); stroke-width: 1; }
+.pmw-timeline-label { fill: var(--ink); font-family: var(--font-sans); font-size: 12px; }
+.pmw-timeline-pin { stroke: var(--panel); stroke-width: 2; }
+.pmw-timeline-mark-accent .pmw-timeline-pin { fill: var(--highlight); stroke: var(--ink); stroke-width: 1.7; }
+.pmw-timeline-mark-ink .pmw-timeline-pin { fill: var(--ink); }
+.pmw-timeline-mark-cobalt .pmw-timeline-pin { fill: var(--series-cobalt); }
+.pmw-timeline-mark-amber .pmw-timeline-pin { fill: var(--series-amber); }
+.pmw-timeline-mark-terracotta .pmw-timeline-pin { fill: var(--series-terracotta); }
+.pmw-timeline-mark:hover .pmw-timeline-label,
+.pmw-timeline-mark:focus-visible .pmw-timeline-label { text-decoration: underline; }
+.pmw-timeline-mark:hover .pmw-timeline-pin,
+.pmw-timeline-mark:focus-visible .pmw-timeline-pin { stroke: var(--ink); stroke-width: 2.6; }
+.pmw-timeline-compact { display: none; list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule); }
+.pmw-timeline-compact li { border-bottom: 1px solid var(--rule); }
+.pmw-timeline-compact-row {
+  width: 100%; display: flex; align-items: baseline; gap: 10px; padding: 9px 2px;
+  border: 0; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer;
+}
+.pmw-timeline-compact-row:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+.pmw-timeline-compact-age {
+  flex: none; width: 2.2em; color: var(--details);
+  font-family: var(--font-display); font-variant-numeric: tabular-nums;
+}
+.pmw-timeline-compact-label { flex: 1 1 auto; min-width: 0; }
+.pmw-timeline-dot { flex: none; align-self: center; width: 7px; height: 7px; border-radius: 50%; background: var(--ink); }
+.pmw-timeline-dot-accent { background: var(--highlight); box-shadow: inset 0 0 0 1px var(--ink); }
+.pmw-timeline-dot-ink { background: var(--ink); }
+.pmw-timeline-dot-cobalt { background: var(--series-cobalt); }
+.pmw-timeline-dot-amber { background: var(--series-amber); }
+.pmw-timeline-dot-terracotta { background: var(--series-terracotta); }
+
+@media (max-width: 640px) {
+  .pmw-timeline-desktop { display: none; }
+  .pmw-timeline-compact { display: block; }
 }

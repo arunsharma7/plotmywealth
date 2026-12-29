@@ -43,6 +43,19 @@ describe("the estate page", () => {
     return renderToStaticMarkup(<EstateView {...shown(plan)} onSettings={nothing} onPlan={nothing} onVersion={nothing} />);
   };
 
+  it("calls a thing bought later a planned purchase, and an overseas one overseas", () => {
+    const plan = getDefaultPlan();
+    const { currentYear } = plan.settings;
+    plan.realAssets = [
+      { id: "later", assetType: "house", name: "Later home", purchaseYear: currentYear + 2, purchasePrice: 200_000, currentValue: 0, growthRate: 0 },
+      { id: "abroad", assetType: "overseas", name: "Flat abroad", purchaseYear: currentYear - 5, purchasePrice: 100_000, currentValue: 150_000, growthRate: 0 },
+    ];
+    const markup = renderToStaticMarkup(<EstateView {...shown(plan)} onSettings={nothing} onPlan={nothing} onVersion={nothing} />);
+    expect(markup).toContain("Later home");
+    expect(markup).toContain("Planned purchase");
+    expect(markup).toContain("Something you own overseas");
+  });
+
   it("says next to the total that state estate tax isn't counted, until a state is picked", () => {
     expect(page()).toContain("before any state estate tax,");
     expect(page()).toContain("Pick your state below");

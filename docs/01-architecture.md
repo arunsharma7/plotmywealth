@@ -37,11 +37,12 @@ The engine is pure, synchronous TypeScript with no DOM or React dependencies. It
 | `tax.ts` | `taxBill()`: federal income tax after the standard deduction, tax on gains, payroll tax and one flat state rate. `taxableSocialSecurity()` from IRS Publication 915 |
 | `rmd.ts` | IRS Uniform Lifetime Table (ages 72 to 120), `rmdStartAge(birthYear)` (73, or 75 if born in 1960 or later) and `calcRMD(priorYearEndBalance, age, birthYear)` |
 | `projection.ts` | The yearly engine: `simulatePlan(plan, marketFor)` runs a plan with any sequence of returns, and `runProjection(plan)` runs it with the expected ones |
-| `prepare.ts` | `preparePlan()` turns dates that follow an event into years, and adds the account for leftover money |
+| `prepare.ts` | `preparePlan()` turns dates that follow an event (`retirement`, `partnerRetirement` from `partnerRetirementAge`, or `medicare`) or a named milestone (`settings.milestones`, in the owner's age) into years on income, spending and saving rules (`startMilestoneId` / `endMilestoneId`), and adds the account for leftover money. A milestone id that no longer resolves falls back to the item's plain years |
 | `homeSale.ts` | `saleOf()` and `loansOn()`: price after costs, taxable gain after the home exclusion, and the loans that end with a sale |
+| `loanPayoff.ts` | `estimateLoanPayoff()` walks a loan month by month with the same steps as `payLoans`, including a payoff year or an earlier sale of a linked asset (`linkedSellYear()`), and `loanPayoffSummary()` gives the one-line age-and-year note shown in list rows |
 | `socialSecurity.ts` | `estimateSocialSecurity()`: a rough benefit from today's pay, by the formula of the year |
-| `firstPlan.ts` | `planFromAnswers()`: a whole plan from the five sentences a newcomer fills in |
-| `health.ts` | The tax credit for health coverage before 65, Medicare premiums by income, and who needs coverage in a year |
+| `firstPlan.ts` | `planFromAnswers()`: a whole plan from the five sentences a newcomer fills in. Savings start as two boxes, 401(k)/IRA and cash/brokerage, with an optional four-bucket breakdown (adding Roth and separating brokerage from cash) when someone wants it |
+| `health.ts` | The tax credit for health cover before 65, Medicare premiums by income, and who needs cover in a year. `healthCoverStartAge()` is where employer cover ends; with `health.coverUntilBothRetire` on a joint plan it is the later of the two retirements, and the engine prices the premium at that age |
 | `afterTax.ts` | The tax still owed on savings after the last year, the one measure that every tax move is judged by |
 | `advice.ts` | Tries Roth conversions, early gains and withdrawal mixes, and says what each leaves after tax |
 | `life.ts` | `planAt(plan, age)`: the plan as it applies at one age, after a move abroad or the death of a partner |
@@ -121,6 +122,14 @@ The newest rules in the app are for 2027. Each figure in `src/engine/rules/2027.
 - Medicaid isn't modelled, also not for states where it goes above the poverty line. With income under the poverty line the plan counts the full price. The poverty line is the one for the 48 states and DC.
 - The first two years of Medicare use the base premium when there is no income on record. Drug plan premiums aren't counted, only the extra for a high income. The highest income tier rises with inflation like the others.
 - Selling the house doesn't add rent. The home exclusion assumes two years of living there.
+
+### Overseas assets and things bought later
+
+A real asset's money fields are always US dollars. `sourceCurrency`, `sourceAmount`, `conversionRate` and `convertedOn` on an overseas asset are display and audit notes only; the engine never reads them, and no ongoing exchange-rate drift is modelled — the dollars grow at the asset's own growth rate.
+
+An asset with `purchaseYear` after `settings.currentYear` starts at $0 and counts for nothing in `ownedValue()` until that year. In the purchase year its cost — `purchasePrice`, or `currentValue` when no price is set, in today's dollars grown with inflation — is spent before tax (`beforeTax` in `runYear`), becomes its value and its cost basis, and grows at the end of that year like any other asset. A later sale is taxed on the gain over that inflated cost (`assetBasis` in the simulation state, passed to `saleOf()`). A sale year equal to the purchase year sells it at that cost, after buying. `sellHouseIfNeeded` only sells houses owned at a year's start, so a future home is never sold before — or in the year — it is bought. `YearlySnapshot.assetPurchases` carries the year's spending (scaled by `snapshotsToday()`, shown by `moneyOf()` and the spreadsheet download). Buying and selling in one year is the only way the new field changes a year; plans without future purchases are unchanged.
+
+Looking up today's rate (`src/lib/fxRates.ts`) sends only the currency code — `from=USD&to=CODE` — to the public Frankfurter API (European Central Bank reference rates), with a 6-second timeout and a session cache of successful answers only. No amount, account or other plan data leaves the browser, and the conversion happens once, at the moment of lookup; entering the rate by hand works offline. In the self-hosted container (`HAS_ACCOUNTS`) that lookup is available; in the public build (`connect-src 'none'`), network lookups are omitted and rates are entered manually.
 
 ### Life abroad and living alone
 

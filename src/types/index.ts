@@ -29,7 +29,15 @@ export interface DefinedContributionAccount {
 }
 
 /** A moment in the plan that a date can follow, so that it moves when the moment does. */
-export type PlanEvent = "retirement" | "medicare";
+export type PlanEvent = "retirement" | "partnerRetirement" | "medicare";
+
+/** A moment someone names, at an age of the plan owner. Dates can follow it. */
+export interface CustomMilestone {
+  id: string;
+  name: string;
+  /** In the plan owner's age. */
+  age: number;
+}
 
 interface Dated {
   startYear: number;
@@ -38,6 +46,10 @@ interface Dated {
   startEvent?: PlanEvent;
   /** The year before this event is the last one. Wins over endYear. */
   endEvent?: PlanEvent;
+  /** Starts in this milestone's year. Wins over startEvent and startYear. */
+  startMilestoneId?: string;
+  /** The year before this milestone is the last one. Wins over endEvent and endYear. */
+  endMilestoneId?: string;
 }
 
 export interface IncomeSource extends Dated {
@@ -91,7 +103,7 @@ export interface Liability {
 
 export interface RealAsset {
   id: string;
-  assetType: "house" | "car" | "other";
+  assetType: "house" | "car" | "overseas" | "other";
   name: string;
   purchaseYear: number;
   purchasePrice: number;
@@ -104,6 +116,14 @@ export interface RealAsset {
   goesTo?: string;
   expectedSalePrice?: number;
   capitalGainsTaxRate?: number;
+  /** For display and audit only: the 3-letter code of the money the amount was entered in, such as INR or EUR. The engine works in dollars. */
+  sourceCurrency?: string;
+  /** For display and audit only: the original amount in `sourceCurrency`. */
+  sourceAmount?: number;
+  /** For display and audit only: dollars per 1 unit of `sourceCurrency` on the day of conversion. */
+  conversionRate?: number;
+  /** For display and audit only: the day (YYYY-MM-DD) the rate was fetched or entered. */
+  convertedOn?: string;
 }
 
 export interface CashFlowPriority {
@@ -116,6 +136,14 @@ export interface CashFlowPriority {
   contributionAmount: number;
   startYear: number;
   endYear?: number;
+  /** Starts in the year of this event. Wins over startYear. */
+  startEvent?: PlanEvent;
+  /** The year before this event is the last one. Wins over endYear. */
+  endEvent?: PlanEvent;
+  /** Starts in this milestone's year. Wins over startEvent and startYear. */
+  startMilestoneId?: string;
+  /** The year before this milestone is the last one. Wins over endEvent and endYear. */
+  endMilestoneId?: string;
   contributionsAreFixed: boolean;
   reduceEmployerContributionIfShort: boolean;
   drawdownAccountId?: string;
@@ -132,6 +160,8 @@ export interface HealthCover {
   household?: number;
   /** Adds Medicare premiums from 65, with the extra for higher incomes. */
   medicare?: boolean;
+  /** Keeps employer cover for both of you until the later of your two retirements. Missing means it ends when your own work ends. */
+  coverUntilBothRetire?: boolean;
 }
 
 /** One move to another country, with costs and tax as the person expects them. */
@@ -177,6 +207,10 @@ export interface PlanSettings {
   stateTaxRate?: number;
   /** The partner's age in currentYear. Missing means the same age as the owner of the plan. */
   partnerAge?: number;
+  /** The partner's retirement age. Missing means the partner retires the same year you do. */
+  partnerRetirementAge?: number;
+  /** Named moments in the plan, at an age of the plan owner. Dates and savings rules can follow them. */
+  milestones?: CustomMilestone[];
   /** Where money goes that is left over at the end of a year. Missing means cash, which earns nothing. */
   surplus?: "cash" | "brokerage";
   /** What counts as running out. Missing means any bill. */
@@ -231,6 +265,8 @@ export interface YearlySnapshot {
   trimmed: number;
   /** Money from things sold this year, after costs and the loans on them. */
   saleProceeds: number;
+  /** Money spent buying real assets this year. Missing when nothing was bought. */
+  assetPurchases?: number;
   loanPayments: number;
   /** The part of loanPayments, or of a growing balance, that is interest. */
   loanInterest: number;

@@ -34,7 +34,7 @@ import { EntryFrame } from "./features/start/EntryFrame";
 import { StartView } from "./features/start/StartView";
 import { WaitingPlanView } from "./features/start/WaitingPlanView";
 import { WelcomeView } from "./features/start/WelcomeView";
-import type { EditableItemType, InspectorTarget, ToastMessage } from "./features/types";
+import type { EditableItemType, InspectorTarget, ItemPreset, ToastMessage } from "./features/types";
 import { EstateView } from "./features/estate/EstateView";
 import { GUIDES } from "./features/help/guides";
 import { HelpView } from "./features/help/HelpView";
@@ -148,8 +148,8 @@ function WorkbenchApp() {
     saveVersion(describeChanges(changes)[0]?.slice(0, 60) ?? "Version", changes);
   }, [saveVersion]);
 
-  const openAddItem = useCallback((itemType: EditableItemType) => {
-    setInspector({ kind: "item", itemType, itemId: null });
+  const openAddItem = useCallback((itemType: EditableItemType, preset?: ItemPreset) => {
+    setInspector({ kind: "item", itemType, itemId: null, preset });
   }, [setInspector]);
 
   const openEditItem = useCallback((itemType: EditableItemType, itemId: string) => {
@@ -159,6 +159,13 @@ function WorkbenchApp() {
   const openYear = useCallback((year: number) => {
     setInspector({ kind: "year", year });
   }, [setInspector]);
+
+  // A timeline pin opens the item on the page that owns it, with its panel ready.
+  const openTimelineItem = useCallback((itemType: EditableItemType, itemId: string) => {
+    const on = ITEM_PAGE[itemType];
+    setInspector({ kind: "item", itemType, itemId }, on);
+    if (on !== page) setPath(on);
+  }, [page, setInspector, setPath]);
 
   // Global keyboard shortcuts: Cmd/Ctrl+K, Z, Shift+Z, S, Esc
   useEffect(() => {
@@ -256,9 +263,10 @@ function WorkbenchApp() {
       title: `${inspector.itemId ? "Change" : "Add"}: ${ITEM_TITLES[inspector.itemType].toLowerCase()}`,
       content: (
         <ItemInspector
-          key={`${inspector.itemType}-${inspector.itemId ?? "new"}`}
+          key={`${inspector.itemType}-${inspector.itemId ?? "new"}-${inspector.preset ?? ""}`}
           itemType={inspector.itemType}
           itemId={inspector.itemId}
+          preset={inspector.preset}
           plan={plan}
           onUpdatePlan={store.updatePlan}
           onClose={() => setInspector(null)}
@@ -452,7 +460,7 @@ function WorkbenchApp() {
         )}
         {(PLAN_PAGES as readonly PageId[]).includes(page) && (
           <PlanLayout page={page} plan={plan} onGo={go}>
-            {page === "plan" && <PlanView plan={plan} snapshots={snapshots} selectedYear={selectedYear} onSelectYear={openYear} onGo={go} />}
+            {page === "plan" && <PlanView plan={plan} snapshots={snapshots} selectedYear={selectedYear} onSelectYear={openYear} onGo={go} onEditItem={openTimelineItem} />}
             {page === "you" && <YouView settings={plan.settings} onChange={setSettings} onGo={go} />}
             {(page === "income" || page === "spending" || page === "accounts" || page === "property" || page === "saving") && (
               <PartView
@@ -470,7 +478,7 @@ function WorkbenchApp() {
             )}
             {page === "assumptions" && <AssumptionsView plan={plan} onChange={setSettings} />}
             {page === "abroad" && <AbroadView plan={plan} snapshots={snapshots} simulation={simulation} onChange={setSettings} />}
-            {page === "milestones" && <MilestonesView snapshots={snapshots} settings={plan.settings} onSelectYear={openYear} />}
+            {page === "milestones" && <MilestonesView snapshots={snapshots} settings={plan.settings} plan={plan} onChange={setSettings} onUpdatePlan={store.updatePlan} onSelectYear={openYear} onGo={go} onEditItem={openTimelineItem} />}
           </PlanLayout>
         )}
         {page === "cash-flow" && (

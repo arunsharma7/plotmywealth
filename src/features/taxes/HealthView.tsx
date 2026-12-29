@@ -1,4 +1,4 @@
-import { agePrice, creditLimit, rulesFor, RULES_2027 } from "../../engine";
+import { agePrice, creditLimit, healthCoverStartAge, rulesFor, RULES_2027 } from "../../engine";
 import type { HealthCover, PlanData, PlanSettings, YearlySnapshot } from "../../types";
 import { formatFullCurrency, roundCurrency } from "../../ui/charts";
 import { type Column, DataTable, Mark, NumberInput, Page, Section, SettingRow, Sources, Switch } from "../../ui/components";
@@ -29,9 +29,10 @@ export function HealthView({ plan, snapshots, onChange, onGo }: HealthViewProps)
   const people = settings.filingStatus === "marriedFilingJointly" ? 2 : 1;
   const household = cover.household ?? people;
   const premium = cover.premium ?? 0;
-  const retirementAge = Math.max(settings.retirementAge ?? 65, settings.currentAge);
+  const retirementAge = Math.max(healthCoverStartAge(settings), settings.currentAge);
   const partnerThen = settings.partnerAge === undefined ? retirementAge : settings.partnerAge + retirementAge - settings.currentAge;
   const needsCover = retirementAge < 65 || (people === 2 && partnerThen < 65);
+  const untilBothRetire = people === 2 && settings.partnerAge !== undefined && settings.partnerRetirementAge !== undefined;
 
   const all = coverYears(plan, snapshots);
   const years = all.filter((year) => year.state !== "abroad");
@@ -125,6 +126,14 @@ export function HealthView({ plan, snapshots, onChange, onGo }: HealthViewProps)
                 <NumberInput min={1} max={12} value={household} onChange={(value) => patch({ household: Math.round(value ?? people) })} />
               </SettingRow>
             </>
+          )}
+          {untilBothRetire && (
+            <Switch
+              label="Job health cover until both stop"
+              description="Marketplace health cover waits until both of you have stopped work"
+              checked={cover.coverUntilBothRetire ?? false}
+              onChange={(coverUntilBothRetire) => patch({ coverUntilBothRetire: coverUntilBothRetire || undefined })}
+            />
           )}
           <Switch
             label="Add Medicare premiums from 65"

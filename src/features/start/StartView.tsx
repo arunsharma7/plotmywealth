@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { planFromAnswers, successOf, type FirstAnswers, type SavingsKind } from "../../engine";
+import { planFromAnswers, successOf, type FirstAnswers, type SavingsBuckets, type SavingsKind } from "../../engine";
 import { useSimulation } from "../../engine/useSimulationWorker";
 import type { PlanData } from "../../types";
 import { FanChart } from "../../ui/charts";
@@ -24,15 +24,30 @@ export interface StartViewProps {
 }
 
 const FIRST: FirstAnswers = {
-  age: 40, partnerAge: 38, yearlyPay: 140_000, monthlySpending: 6_500, savings: 180_000, savingsKind: "401k", retirementAge: 64,
+  age: 40, partnerAge: 38, yearlyPay: 140_000, monthlySpending: 6_500, savings: 180_000, savingsKind: "401k",
+  buckets: { "401k": 140_000, brokerage: 40_000 }, retirementAge: 64,
 };
 
-const KINDS: readonly { id: SavingsKind; label: string }[] = [
-  { id: "401k", label: "401(k)s and IRAs" }, { id: "brokerage", label: "a brokerage account" }, { id: "roth", label: "Roth accounts" }, { id: "cash", label: "cash" },
-];
+const BUCKET_ORDER: readonly SavingsKind[] = ["401k", "roth", "brokerage", "cash"];
+const BUCKET_LABEL: Record<SavingsKind, string> = {
+  "401k": "Saved in 401(k)s and IRAs",
+  roth: "Saved in Roth accounts",
+  brokerage: "Saved in brokerage accounts",
+  cash: "Saved in cash",
+};
+
+const totalOf = (buckets: SavingsBuckets): number =>
+  BUCKET_ORDER.reduce((sum, kind) => sum + Math.max(0, buckets[kind] ?? 0), 0);
+
+/** A stored answer with Roth or cash savings must open on the four-account view, never relabel them as brokerage. */
+const opensExpanded = (answers: FirstAnswers): boolean => {
+  if (answers.buckets) return (answers.buckets.roth ?? 0) > 0 || (answers.buckets.cash ?? 0) > 0;
+  return answers.savingsKind === "roth" || answers.savingsKind === "cash";
+};
 
 export function StartView({ replaces, planName, signedIn, answers: before, onAnswers, onDone, onFile, onLeave, onSignIn }: StartViewProps) {
   const [answers, setAnswers] = useState(before ?? FIRST);
+  const [expanded, setExpanded] = useState(() => opensExpanded(before ?? FIRST));
   const touched = answers !== (before ?? FIRST);
   useEffect(() => { if (touched) onAnswers(answers); }, [answers, onAnswers, touched]);
   const alone = answers.partnerAge === undefined;
@@ -41,8 +56,12 @@ export function StartView({ replaces, planName, signedIn, answers: before, onAns
   const success = successOf(result);
   const phrase = success === null ? null : futuresPhrase(success);
   const events = useMemo(() => planEvents(plan), [plan]);
+  const buckets: SavingsBuckets = answers.buckets ?? { [answers.savingsKind]: answers.savings };
+  const hasRothOrCash = (buckets.roth ?? 0) > 0 || (buckets.cash ?? 0) > 0;
+  const showExpanded = expanded || hasRothOrCash;
+  const canCollapse = !hasRothOrCash;
 
-  const blank = (key: "age" | "partnerAge" | "yearlyPay" | "monthlySpending" | "savings" | "retirementAge", label: string, min: number, max: number) => {
+  const blank = (key: "age" | "partnerAge" | "yearlyPay" | "monthlySpending" | "retirementAge", label: string, min: number, max: number) => {
     const money = max > 200;
     const value = answers[key] ?? 0;
     const digits = money ? value.toLocaleString("en-US").length + 1 : 2;
@@ -56,6 +75,33 @@ export function StartView({ replaces, planName, signedIn, answers: before, onAns
       </span>
     );
   };
+
+  const moneyBlank = (value: number, label: string, onChange: (next: number) => void) => {
+    const digits = value.toLocaleString("en-US").length + 1;
+    return (
+      <span className="pmw-blank" style={{ "--chars": Math.max(2, digits) } as React.CSSProperties}>
+        <span aria-hidden="true">$</span>
+        <NumberInput
+          className="pmw-blank-input" label={label} grouped value={value} min={0} max={1_000_000_000}
+          onChange={(next) => onChange(next ?? 0)}
+        />
+      </span>
+    );
+  };
+
+  const setBuckets = (update: (current: SavingsBuckets) => SavingsBuckets) => {
+    setAnswers((current) => {
+      const currentBuckets = current.buckets ?? { [current.savingsKind]: current.savings };
+      const next = update(currentBuckets);
+      return { ...current, buckets: next, savings: totalOf(next) };
+    });
+  };
+
+  const setBucket = (kind: SavingsKind, value: number) =>
+    setBuckets((current) => ({ ...current, [kind]: value }));
+
+  // Only offered when Roth and cash are zero, so collapsing never reclassifies or hides them.
+  const collapseBuckets = () => setExpanded(false);
 
   const we = alone ? "I" : "We";
   const answer = phrase
@@ -72,21 +118,40 @@ export function StartView({ replaces, planName, signedIn, answers: before, onAns
               : <p>I'm {blank("age", "Your age", 18, 90)} and my partner is {blank("partnerAge", "Your partner's age", 18, 90)}.</p>}
             <p>{we} earn {blank("yearlyPay", "Yearly income before tax", 0, 50_000_000)} a year before tax.</p>
             <p>{we} spend {blank("monthlySpending", "Spending a month", 0, 5_000_000)} a month, home loan or rent included.</p>
-            <p>
-              {we}'ve saved {blank("savings", "Total savings", 0, 1_000_000_000)}, mostly in{" "}
-              <select
-                className="pmw-blank-select" aria-label="Where most of the savings are" value={answers.savingsKind}
-                onChange={(event) => setAnswers((current) => ({ ...current, savingsKind: event.target.value as SavingsKind }))}
-              >
-                {KINDS.map((kind) => <option key={kind.id} value={kind.id}>{kind.label}</option>)}
-              </select>.
-            </p>
+            {showExpanded
+              ? (
+                <p>
+                  {we}'ve saved {moneyBlank(buckets["401k"] ?? 0, BUCKET_LABEL["401k"], (next) => setBucket("401k", next))} in 401(k)s and IRAs,{" "}
+                  {moneyBlank(buckets.roth ?? 0, BUCKET_LABEL.roth, (next) => setBucket("roth", next))} in Roth accounts,{" "}
+                  {moneyBlank(buckets.brokerage ?? 0, BUCKET_LABEL.brokerage, (next) => setBucket("brokerage", next))} in brokerage, and{" "}
+                  {moneyBlank(buckets.cash ?? 0, BUCKET_LABEL.cash, (next) => setBucket("cash", next))} in cash.
+                </p>
+              )
+              : (
+                <p>
+                  {we}'ve saved {moneyBlank(buckets["401k"] ?? 0, BUCKET_LABEL["401k"], (next) => setBucket("401k", next))} in 401(k)s and IRAs, and{" "}
+                  {moneyBlank(buckets.brokerage ?? 0, "Saved in cash and brokerage", (next) => setBuckets((current) => ({
+                    "401k": current["401k"] ?? 0,
+                    roth: 0,
+                    brokerage: next,
+                    cash: 0,
+                  })))} in cash and brokerage.
+                </p>
+              )}
             <p>{alone ? "I'd" : "We'd"} like to stop work when I'm {blank("retirementAge", "Age you want to stop work", 18, 90)}.</p>
           </div>
           <div className="pmw-entry-links">
             <button type="button" className="pmw-link" onClick={() => setAnswers((current) => ({ ...current, partnerAge: alone ? current.age : undefined }))}>
               {alone ? "I'm planning with a partner" : "I'm planning on my own"}
             </button>
+            {(!showExpanded || canCollapse) && (
+              <button
+                type="button" className="pmw-link" aria-expanded={showExpanded}
+                onClick={() => (showExpanded ? collapseBuckets() : setExpanded(true))}
+              >
+                {showExpanded ? "Use two totals instead" : "Break down by account"}
+              </button>
+            )}
             <button type="button" className="pmw-link" onClick={() => pickTextFile("application/json,.json", onFile)}>Start from a plan file</button>
           </div>
         </Page>
@@ -94,6 +159,11 @@ export function StartView({ replaces, planName, signedIn, answers: before, onAns
         <section className="pmw-start-answer" aria-label="Your answer so far" aria-live="polite" aria-busy={isRunning}>
           <span className="pmw-small">So far</span>
           <h2>{answer}</h2>
+          {answers.age < answers.retirementAge && answers.yearlyPay > 0 && (
+            <span className="pmw-small">
+              Pay stops at {answers.retirementAge}{answers.age < 67 ? " · Social Security from 67" : ""}
+            </span>
+          )}
           {result.years.length > 0 && (
             <div className={isRunning ? "pmw-stale" : undefined}>
               <FanChart label={`Range of savings by age, to ${plan.settings.maxAge}`} data={result.years} events={events} height={250} />

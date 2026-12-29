@@ -4,14 +4,15 @@ import { formatCompactCurrency, formatFullCurrency, formatPercent, roundCurrency
 import { Button, Icon, Lines, Mark, Page, Section, type LineItem } from "../../ui/components";
 import { pickTextFile } from "../../ui/files";
 import type { PageId } from "../pages";
-import type { EditableItemType } from "../types";
+import type { EditableItemType, ItemPreset } from "../types";
 import { ACCOUNT_LABELS, amountNow, INCOME_LABELS, loanPaymentsNow, ownedValue, owedNow, savedNow, whenLabel } from "./labels";
 import { readSpending } from "./spendingFile";
+import { loanPayoffSummary } from "../../engine";
 
 export interface PartViewProps {
   part: "income" | "spending" | "accounts" | "property" | "saving";
   plan: PlanData;
-  onAdd: (type: EditableItemType) => void;
+  onAdd: (type: EditableItemType, preset?: ItemPreset) => void;
   onEdit: (type: EditableItemType, id: string) => void;
   onAddSpending: (items: Expense[]) => void;
   onProblem: (message: string) => void;
@@ -46,13 +47,29 @@ export function PartView({ part, plan, onAdd, onEdit, onAddSpending, onProblem, 
         lead="Before tax, in today's dollars. Pay can end when you retire, so the two always move together."
       >
         <Lines items={lines} empty="No income yet." />
-        <div className="pmw-actions"><AddButton onClick={() => onAdd("income")}>Add income</AddButton></div>
+        <div className="pmw-actions">
+          <AddButton onClick={() => onAdd("income")}>Add income</AddButton>
+          <Button size="sm" onClick={() => onAdd("income", "partTime")}>Part-time work</Button>
+          <Button size="sm" onClick={() => onAdd("income", "windfall")}><Icon name="windfall" size={15} />One-time windfall</Button>
+          <Button size="sm" onClick={() => onAdd("income", "socialSecurity")}>Social Security</Button>
+        </div>
       </Page>
     );
   }
 
   if (part === "spending") {
     const loans = plan.liabilities.filter((loan) => !loan.isPaidOff && loan.currentBalance > 0);
+    const health = settings.health;
+    const hasMarketplace = Boolean(health?.premium);
+    const hasMedicare = Boolean(health?.medicare);
+    const healthMeta = hasMarketplace && hasMedicare
+      ? "Marketplace before 65 and Medicare from 65"
+      : hasMedicare ? "Medicare from 65"
+        : hasMarketplace ? "Marketplace before 65"
+          : "Not set up yet · Add Marketplace cover before 65 and Medicare from 65";
+    const healthValue = hasMarketplace && health?.premium
+      ? `${formatFullCurrency(health.premium)}/yr`
+      : hasMedicare ? "On" : "None yet";
     return (
       <Page
         title={<>You spend <Mark>{roundCurrency(amountNow(plan.expenses, settings) + loanPaymentsNow(plan))}</Mark> this year</>}
@@ -64,13 +81,19 @@ export function PartView({ part, plan, onAdd, onEdit, onAddSpending, onProblem, 
             meta: `${whenLabel(item, settings)} · ${item.isEssential ? "Must have" : "Nice to have"}${item.canShrink ? " · Can shrink" : ""}`,
             value: formatFullCurrency(item.amount), onClick: () => onEdit("expense", item.id),
           })),
-          ...loans.map((loan) => ({
-            id: loan.id, title: loan.name, meta: "Loan payment, from Home and debts",
-            value: formatFullCurrency(loan.monthlyPayment * 12), onClick: () => onEdit("liability", loan.id),
-          })),
+          ...loans.map((loan) => {
+            const payoff = loanPayoffSummary(loan, settings, plan);
+            return {
+              id: loan.id, title: loan.name,
+              meta: payoff ? `Loan payment · ${payoff}` : "Loan payment, from Home and debts",
+              value: formatFullCurrency(loan.monthlyPayment * 12), onClick: () => onEdit("liability", loan.id),
+            };
+          }),
         ]} />
         <div className="pmw-actions">
           <AddButton onClick={() => onAdd("expense")}>Add spending</AddButton>
+          <Button size="sm" onClick={() => onAdd("expense", "medicalPhase")}><Icon name="medical" size={15} />Medical / care phase</Button>
+          <Button size="sm" onClick={() => onAdd("expense", "oneTimeCost")}><Icon name="once" size={15} />One-time cost</Button>
           <Button onClick={() => pickTextFile("text/csv,.csv", (text) => {
             const { items, problem } = readSpending(text, settings.currentYear);
             if (problem) onProblem(problem);
@@ -78,6 +101,12 @@ export function PartView({ part, plan, onAdd, onEdit, onAddSpending, onProblem, 
           })}>Bring in a spreadsheet</Button>
         </div>
         <p className="pmw-small">A spreadsheet needs the columns name and amount a year. First year, last year and nice to have (yes) are optional. Save it as CSV first.</p>
+        <Section title="Health cover">
+          <Lines items={[{
+            id: "health", title: "Health cover in retirement", meta: healthMeta,
+            value: healthValue, onClick: () => onGo("health"),
+          }]} />
+        </Section>
       </Page>
     );
   }
@@ -108,22 +137,42 @@ export function PartView({ part, plan, onAdd, onEdit, onAddSpending, onProblem, 
         lead="These don't pay bills unless you sell them. Give a house a year to sell and the money joins your savings, after costs, the loan and any tax."
       >
         <Section title="What you own">
-          <Lines empty="Nothing yet." items={plan.realAssets.map((item) => ({
-            id: item.id, title: item.name,
-            meta: `Grows ${formatPercent(item.growthRate)} a year · ${item.sellYear ? `Sold in ${item.sellYear}` : "You keep it"}`,
-            value: formatFullCurrency(item.currentValue), onClick: () => onEdit("asset", item.id),
-          }))} />
+          <Lines empty="Nothing yet." items={plan.realAssets.map((item) => {
+            const isFuture = item.purchaseYear > settings.currentYear;
+            const buyAge = settings.currentAge + item.purchaseYear - settings.currentYear;
+            const sellAge = item.sellYear === undefined ? undefined : settings.currentAge + item.sellYear - settings.currentYear;
+            const meta = [
+              item.assetType === "overseas"
+                ? (item.sourceCurrency && item.sourceAmount
+                  ? `Overseas · ${item.sourceCurrency} ${Math.round(item.sourceAmount).toLocaleString("en-US")} → USD`
+                  : "Overseas")
+                : "",
+              isFuture ? `Planned purchase at age ${buyAge} (${item.purchaseYear})` : "",
+              `Grows ${formatPercent(item.growthRate)} a year`,
+              item.sellYear !== undefined ? `Sold at age ${sellAge} (${item.sellYear})` : "You keep it",
+            ].filter(Boolean).join(" · ");
+            return {
+              id: item.id, title: item.name, meta,
+              value: formatFullCurrency(isFuture ? (item.purchasePrice || item.currentValue) : item.currentValue),
+              onClick: () => onEdit("asset", item.id),
+            };
+          })} />
         </Section>
         <Section title="What you owe">
-          <Lines empty="No debts." items={plan.liabilities.map((item) => ({
-            id: item.id, title: item.name,
-            meta: `${formatPercent(item.interestRate, 2)} interest · ${formatFullCurrency(item.monthlyPayment)} a month`,
-            value: item.isPaidOff ? "Paid off" : formatFullCurrency(item.currentBalance), onClick: () => onEdit("liability", item.id),
-          }))} />
+          <Lines empty="No debts." items={plan.liabilities.map((item) => {
+            const payoff = item.isPaidOff ? null : loanPayoffSummary(item, settings, plan);
+            return {
+              id: item.id, title: item.name,
+              meta: `${formatPercent(item.interestRate, 2)} interest · ${formatFullCurrency(item.monthlyPayment)} a month${payoff ? ` · ${payoff}` : ""}`,
+              value: item.isPaidOff ? "Paid off" : formatFullCurrency(item.currentBalance), onClick: () => onEdit("liability", item.id),
+            };
+          })} />
         </Section>
         <div className="pmw-actions">
           <AddButton onClick={() => onAdd("asset")}>Add something you own</AddButton>
           <AddButton onClick={() => onAdd("liability")}>Add a debt</AddButton>
+          <Button size="sm" onClick={() => onAdd("asset", "overseasAsset")}><Icon name="globe" size={15} />Overseas asset</Button>
+          <Button size="sm" onClick={() => onAdd("asset", "futurePurchase")}><Icon name="flag" size={15} />Future purchase</Button>
         </div>
       </Page>
     );

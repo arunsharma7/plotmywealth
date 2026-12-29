@@ -21,9 +21,9 @@ export interface Sale {
   taxableGain: number;
 }
 
-export function saleOf(asset: RealAsset, value: number, status: FilingStatus): Sale {
+export function saleOf(asset: RealAsset, value: number, status: FilingStatus, costBasis?: number): Sale {
   const price = value * (1 - (asset.saleCostPercent ?? 0) / 100);
-  const gain = price - (asset.purchasePrice || asset.currentValue);
+  const gain = price - (costBasis ?? (asset.purchasePrice || asset.currentValue));
   // A loss on a home or a car can't be deducted, and neither can a plan count on one elsewhere.
   const free = asset.assetType === "house" ? HOME_GAIN_EXCLUSION[status] : 0;
   return { price, taxableGain: Math.max(0, gain - free) };

@@ -59,11 +59,29 @@ export interface CoverNeeds {
   household: number;
 }
 
+/**
+ * The owner's age at which employer cover ends and the plan buys its own.
+ * With `coverUntilBothRetire` on a joint plan, that is the later of the two retirements.
+ */
+export function healthCoverStartAge(settings: PlanSettings): number {
+  const yourRetirementAge = settings.retirementAge ?? 65;
+  if (
+    settings.filingStatus === "marriedFilingJointly"
+    && settings.health?.coverUntilBothRetire
+    && settings.partnerAge !== undefined
+    && settings.partnerRetirementAge !== undefined
+  ) {
+    const partnerRetiresAtYourAge = settings.currentAge + (settings.partnerRetirementAge - settings.partnerAge);
+    return Math.max(yourRetirementAge, partnerRetiresAtYourAge);
+  }
+  return yourRetirementAge;
+}
+
 /** Who needs which cover. Before retirement an employer is assumed to pay. */
 export function coverNeeds(settings: PlanSettings, age: number, partnerAge: number): CoverNeeds {
   const couple = settings.filingStatus === "marriedFilingJointly";
   const ages = couple ? [age, partnerAge] : [age];
-  const retired = age >= (settings.retirementAge ?? 65);
+  const retired = age >= healthCoverStartAge(settings);
   return {
     buying: retired && settings.health?.premium ? ages.filter((item) => item < 65) : [],
     onMedicare: settings.health?.medicare ? ages.filter((item) => item >= 65).length : 0,

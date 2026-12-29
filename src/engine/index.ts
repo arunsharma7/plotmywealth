@@ -6,6 +6,7 @@ export * from "./homeSale";
 export * from "./health";
 export * from "./socialSecurity";
 export * from "./projection";
+export * from "./loanPayoff";
 export * from "./percentiles";
 export * from "./historical";
 export * from "./openings";
