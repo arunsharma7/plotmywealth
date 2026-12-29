@@ -1,4 +1,5 @@
 import { memo, useEffect, useRef, useState } from "react";
+import { HAS_ACCOUNTS } from "../../edition";
 import { claimingFactor, datedYears, eventYear, loanPayoffSummary } from "../../engine";
 import { COMMON_CURRENCIES, lookupUsdRate, toUsdEquivalent, type FxRateResult } from "../../lib/fxRates";
 import type {
@@ -678,12 +679,14 @@ const LocalCurrencyEditor = memo(function LocalCurrencyEditor({ item, isFuture, 
         value={item.conversionRate ?? 0}
         onChange={changeRate}
       />
-      <div className="pmw-actions">
-        <Button size="sm" onClick={lookUp} disabled={lookingUp}>{lookingUp ? "Looking up…" : "Look up today's rate"}</Button>
-      </div>
+      {HAS_ACCOUNTS && (
+        <div className="pmw-actions">
+          <Button size="sm" onClick={lookUp} disabled={lookingUp}>{lookingUp ? "Looking up…" : "Look up today's rate"}</Button>
+        </div>
+      )}
       {lookupError && <p className="pmw-small" role="alert">{lookupError}</p>}
       <p className="pmw-small">
-        {`Stored in plan as ${formatFullCurrency(usdValue)} USD${item.convertedOn ? ` (rate on ${item.convertedOn})` : ""}. No ongoing FX drift is tracked. Rate lookup fetches public exchange rates only; nothing personal is sent.`}
+        {`Stored in plan as ${formatFullCurrency(usdValue)} USD${item.convertedOn ? ` (rate on ${item.convertedOn})` : ""}. No ongoing FX drift is tracked. ${HAS_ACCOUNTS ? "Rate lookup fetches public exchange rates only; nothing personal is sent." : "Enter today's rate manually — this public site never contacts any server."}`}
       </p>
     </>
   );

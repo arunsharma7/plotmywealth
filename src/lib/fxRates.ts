@@ -3,6 +3,8 @@
  * Sends only the currency code: no amounts, accounts, or other plan data leave the browser.
  */
 
+import { HAS_ACCOUNTS } from "../edition";
+
 export const COMMON_CURRENCIES: { code: string; name: string }[] = [
   { code: "INR", name: "Indian rupee" },
   { code: "EUR", name: "Euro" },
@@ -48,7 +50,7 @@ const today = (): string => new Date().toISOString().slice(0, 10);
  * Looks up how many US dollars one unit of `currencyCode` buys today.
  * Uses the public Frankfurter API (European Central Bank reference rates) and a 6-second timeout.
  */
-export async function lookupUsdRate(currencyCode: string, fetchImpl: typeof fetch = fetch): Promise<FxRateResult> {
+export async function lookupUsdRate(currencyCode: string, fetchImpl?: typeof fetch): Promise<FxRateResult> {
   const code = currencyCode.trim().toUpperCase();
   if (code === "USD") {
     return { ok: true, usdPerUnit: 1, date: today(), source: "USD" };
@@ -60,10 +62,13 @@ export async function lookupUsdRate(currencyCode: string, fetchImpl: typeof fetc
   const cached = cache.get(code);
   if (cached) return { ok: true, ...cached };
 
+  const runFetch = fetchImpl ?? (HAS_ACCOUNTS ? fetch : undefined);
+  if (!runFetch) return { ok: false, error: FALLBACK_ERROR };
+
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {
-    const response = await fetchImpl(`https://api.frankfurter.dev/v1/latest?from=USD&to=${code}`, { signal: controller.signal });
+    const response = await runFetch(`https://api.frankfurter.dev/v1/latest?from=USD&to=${code}`, { signal: controller.signal });
     if (!response.ok) return { ok: false, error: FALLBACK_ERROR };
     const data: unknown = await response.json();
     const rates = typeof data === "object" && data !== null && "rates" in data ? (data as { rates?: unknown }).rates : undefined;
