@@ -48,8 +48,8 @@ export function CompareView({
     return all.filter((item) => ids.includes(item.id)).slice(0, MAX_SHOWN);
   }, [all, picked, versions]);
   const plans = useMemo(() => (chosen.length > 1 ? chosen.map((item) => item.plan) : []), [chosen]);
-  const simulated = useSimulations(plans);
-  const historical = useSimulations(plans, "historical");
+  const simulated = useSimulations(plans, { base: simulation });
+  const historical = useSimulations(plans, { kind: "historical" });
   const projections = useMemo(() => chosen.map((item) => snapshotsToday(runProjection(item.plan), item.plan.settings)), [chosen]);
   const items: Contender[] = chosen.map((item, index) => ({
     ...item, snapshots: projections[index], simulated: simulated.results[index], historical: historical.results[index],

@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { REAL_MARKETS } from "../../edition";
 import {
-  BOND_RETURN, DEFAULT_RUNS, historicalStarts, marketsForPlan, realReturnOver, STOCK_SWING, successOf, swingOf, type OpeningId, type SimulationResult,
+  BOND_RETURN, historicalStarts, marketsForPlan, realReturnOver, STOCK_SWING, successOf, swingOf, type OpeningId, type SimulationResult,
 } from "../../engine";
 import { useSimulation } from "../../engine/useSimulationWorker";
 import type { PlanData } from "../../types";
@@ -9,13 +9,14 @@ import { FanChart, formatCompactCurrency, formatPercent, StartsChart } from "../
 import { Button, DataTable, Explained, Facts, Lines, Mark, Page, Section, Sources, Tabs } from "../../ui/components";
 import type { ExplainTopic } from "../explain/topics";
 import { outOf100 } from "../home/phrases";
-import { DATA_CREDIT, DATA_NOTE, FIRST_YEAR, HISTORY, LAST_YEAR, OPENING_WORDS } from "../markets";
+import { DATA_CREDIT, DATA_NOTE, FIRST_YEAR, FUTURES, HISTORY, LAST_YEAR, OPENING_WORDS } from "../markets";
 import type { PageId } from "../pages";
 import { realReturn } from "../plan/labels";
 import { planEvents } from "../planEvents";
+import { FutureCard } from "./FutureCard";
 import { HundredFutures } from "./HundredFutures";
 import { Openings } from "./Openings";
-import { hardestStarts, hundredOf, onlyOpening, openingRows, TIE, weakestOpening, type HardStart } from "./stress";
+import { hardestStarts, hundredOf, onlyOpening, openingRows, squareRuns, TIE, weakestOpening, type HardStart } from "./stress";
 import { useRankedFactors } from "./useRankedFactors";
 import { WhatMatters } from "./WhatMatters";
 
@@ -23,6 +24,8 @@ export interface StressTestViewProps {
   plan: PlanData;
   simulation: SimulationResult;
   isRunning: boolean;
+  /** True while more futures are still being added to a first answer. */
+  isFilling: boolean;
   error: string | null;
   selectedYear: number | null;
   onSelectYear: (year: number) => void;
@@ -41,10 +44,12 @@ const START_COLUMNS = [
   },
 ];
 
-export function StressTestView({ plan, simulation, isRunning, error, selectedYear, onSelectYear, onExplain, onGo }: StressTestViewProps) {
+export function StressTestView({ plan, simulation, isRunning, isFilling, error, selectedYear, onSelectYear, onExplain, onGo }: StressTestViewProps) {
   const [mode, setMode] = useState<Mode>("simulated");
   const [picked, setPicked] = useState<OpeningId | null>(null);
-  const past = useSimulation(plan, "historical");
+  /** The open square, and the run it stood for when it was pressed. More futures may move the squares, not the run. */
+  const [open, setOpen] = useState<{ square: number; run: number } | null>(null);
+  const past = useSimulation(plan, { kind: "historical" });
   const events = useMemo(() => planEvents(plan), [plan]);
   const starts = useMemo(() => historicalStarts(plan, HISTORY), [plan]);
   const { settings } = plan;
@@ -52,7 +57,7 @@ export function StressTestView({ plan, simulation, isRunning, error, selectedYea
 
   const success = successOf(simulation);
   const score = success === null ? null : outOf100(success);
-  const factors = useRankedFactors(plan, score, mode === "matters");
+  const factors = useRankedFactors(plan, simulation, score, mode === "matters");
 
   const pastRuns = past.result.runs;
   const lasted = pastRuns.filter((run) => run.failedAge === null).length;
@@ -61,7 +66,13 @@ export function StressTestView({ plan, simulation, isRunning, error, selectedYea
   const openings = useMemo(() => (settings.badStart ? [] : openingRows(simulation)), [settings.badStart, simulation]);
   const opening = openings.some((row) => row.id === picked) ? picked : null;
   const weakest = score === null ? null : weakestOpening(openings, score);
-  const shown = onlyOpening(simulation, opening);
+  const { shown, split, squares } = useMemo(() => {
+    const only = onlyOpening(simulation, opening);
+    const hundred = hundredOf(only, maxAge, settings.currentAge);
+    return { shown: only, split: hundred, squares: REAL_MARKETS ? squareRuns(simulation, opening, hundred) : [] };
+  }, [simulation, opening, maxAge, settings.currentAge]);
+  const show = (square: number) => setOpen({ square, run: squares[square] });
+  const openRun = open === null ? undefined : simulation.runs[open.run];
   const failedAges = shown.runs.flatMap((run) => run.failedAge ?? []).sort((a, b) => a - b);
   const last = shown.years.at(-1);
   const problem = mode === "history" ? past.error : mode === "matters" ? error ?? factors.error : error;
@@ -80,7 +91,7 @@ export function StressTestView({ plan, simulation, isRunning, error, selectedYea
           : top.high - top.low <= TIE ? "No single change moves this plan much" : <>{top.subject} <Mark>matters most</Mark></>;
 
   const lead = mode === "simulated"
-    ? <>{REAL_MARKETS ? `Each square is one future, made of real stretches of markets since ${FIRST_YEAR}.` : "Each square is one future, with its own run of good and bad years."} <Explained onClick={() => onExplain("success")}>How the futures are made</Explained></>
+    ? <>{REAL_MARKETS ? `Each square is one future, made of real stretches of markets since ${FIRST_YEAR}. Press one to look inside.` : "Each square is one future, with its own run of good and bad years."} <Explained onClick={() => onExplain("success")}>How the futures are made</Explained></>
     : mode === "history"
       ? <>We replay it from every year since {FIRST_YEAR} that has enough history after it, with what stocks, bonds and prices really did. <Explained onClick={() => onExplain("market-history")}>Where the figures come from</Explained></>
       : "We move one input at a time and run the test again. A longer bar deserves more of your attention.";
@@ -93,7 +104,7 @@ export function StressTestView({ plan, simulation, isRunning, error, selectedYea
         { id: "swing", title: "Yearly swing of stocks", meta: "Two years in three stay within this of the average", value: formatPercent(REAL_MARKETS ? swingOf(marketsForPlan(settings)).stocks : STOCK_SWING, 0) },
         { id: "inflation", title: "Inflation", value: formatPercent(settings.inflationRate) },
         { id: "fees", title: "Fees", value: formatPercent(settings.feeRate ?? 0) },
-        { id: "runs", title: "Futures", value: DEFAULT_RUNS.toLocaleString("en-US") },
+        { id: "runs", title: "Futures", value: isFilling ? `${simulation.runs.length.toLocaleString("en-US")} so far` : FUTURES },
       ]} />
       <Button onClick={() => onGo("assumptions")}>Change assumptions</Button>
     </section>
@@ -149,15 +160,22 @@ export function StressTestView({ plan, simulation, isRunning, error, selectedYea
         ? (
           <>
             <div className={isRunning ? "pmw-stale" : undefined} aria-busy={isRunning}>
-              <HundredFutures split={hundredOf(shown, maxAge, settings.currentAge)} maxAge={maxAge} />
+              <HundredFutures split={split} maxAge={maxAge} picked={open?.square} onPick={squares.length > 0 ? show : undefined} />
             </div>
+            {open && openRun && (
+              <FutureCard
+                plan={plan} run={open.run} outcome={openRun} middle={simulation.years}
+                onStep={(step) => show(Math.min(squares.length - 1, Math.max(0, open.square + step)))}
+                onClose={() => setOpen(null)}
+              />
+            )}
             {openings.length > 0 && (
               <Section
                 title="How retirement begins"
                 meta={<Explained onClick={() => onExplain("openings")}>What the four starts mean</Explained>}
               >
                 <div className={isRunning ? "pmw-stale" : undefined} aria-busy={isRunning}>
-                  <Openings rows={openings} selected={opening} onSelect={setPicked} />
+                  <Openings rows={openings} selected={opening} onSelect={(id) => { setPicked(id); setOpen(null); }} />
                 </div>
                 <p className="pmw-small" role="status">
                   {opening
@@ -190,7 +208,7 @@ export function StressTestView({ plan, simulation, isRunning, error, selectedYea
             </Section>
           </>
         )
-        : <div className="pmw-chart-wait" role="status">Running {DEFAULT_RUNS.toLocaleString("en-US")} futures</div>)}
+        : <div className="pmw-chart-wait" role="status">Running 1,000 futures</div>)}
 
       {mode === "history" && !problem && starts.length > 0 && (pastRuns.length > 0
         ? (
@@ -229,7 +247,7 @@ export function StressTestView({ plan, simulation, isRunning, error, selectedYea
 
       <Sources>
         {mode === "simulated"
-          ? `Success means every bill is paid in every year. Another set of ${REAL_MARKETS ? "futures" : "random markets"} would move the result by up to 3 in 100${openings.length > 0 ? ", and one of the four starts by up to 7" : ""}, so treat small differences as a tie.${REAL_MARKETS ? ` ${DATA_CREDIT}` : ""}`
+          ? `Success means every bill is paid in every year. Another set of ${REAL_MARKETS ? "futures" : "random markets"} would move the result by up to ${REAL_MARKETS ? 2 : 3} in 100${openings.length > 0 ? ", and one of the four starts by up to 4" : ""}, so treat small differences as a tie.${REAL_MARKETS ? ` ${DATA_CREDIT}` : ""}`
           : mode === "history"
             ? `The last column is what stocks returned after inflation in the ten years after retirement, the years that decide most plans.${REAL_MARKETS ? ` ${DATA_NOTE} ${DATA_CREDIT}` : ""}`
             : `Futures out of 100 that last to the end. The black line is your plan now, at ${score ?? "–"}. Lower Social Security follows the 2026 report of its trustees.`}

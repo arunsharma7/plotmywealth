@@ -50,7 +50,7 @@ export function EstateView({ plan, snapshots, simulation, onSettings, onPlan, on
   const from = Math.min(settings.maxAge, Math.max(settings.currentAge, settings.retirementAge ?? 65, 70));
   const [alone, setAlone] = useState({ age: from, spendingShare: DEFAULT_SHARE });
   const test = useMemo(() => (couple && !settings.alone ? [applyChanges(plan, { alone })] : []), [alone, couple, plan, settings.alone]);
-  const { results, isRunning } = useSimulations(test);
+  const { results, isRunning } = useSimulations(test, { base: simulation });
   const now = successOf(simulation);
   const then = results[0] ? successOf(results[0]) : null;
 

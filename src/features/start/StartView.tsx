@@ -37,7 +37,7 @@ export function StartView({ replaces, planName, signedIn, answers: before, onAns
   useEffect(() => { if (touched) onAnswers(answers); }, [answers, onAnswers, touched]);
   const alone = answers.partnerAge === undefined;
   const plan = useMemo(() => planFromAnswers(answers, new Date().getFullYear(), planName), [answers, planName]);
-  const { result, isRunning, error } = useSimulation(plan);
+  const { result, isRunning, error } = useSimulation(plan, { full: true });
   const success = successOf(result);
   const phrase = success === null ? null : futuresPhrase(success);
   const events = useMemo(() => planEvents(plan), [plan]);

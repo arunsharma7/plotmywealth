@@ -1,12 +1,12 @@
 import type { ReactNode } from "react";
 import { REAL_MARKETS } from "../../edition";
 import {
-  BOND_RETURN, BOND_SWING, DEFAULT_RUNS, EARLY_SOURCE, FIXED_RULES, HISTORY_SOURCES, marketsForPlan, OPENINGS, RULES_2027, STOCK_SWING, STRETCH_YEARS, swingOf,
+  BOND_RETURN, BOND_SWING, EARLY_SOURCE, FIXED_RULES, HISTORY_SOURCES, marketsForPlan, OPENINGS, RULES_2027, STOCK_SWING, STRETCH_YEARS, swingOf,
 } from "../../engine";
 import type { PlanData, YearlySnapshot } from "../../types";
 import { formatPercent, roundCurrency } from "../../ui/charts";
 import { Lines } from "../../ui/components";
-import { DATA_CREDIT, DATA_NOTE, FIRST_YEAR, OPENING_WORDS } from "../markets";
+import { DATA_CREDIT, DATA_NOTE, FIRST_YEAR, FUTURES, OPENING_WORDS } from "../markets";
 import { SourceList } from "./SourceList";
 import type { ExplainTopic } from "./topics";
 
@@ -25,7 +25,7 @@ export function ExplainPanel({ topic, plan, snapshots }: {
     return (
       <div className="pmw-explain">
         <p>
-          We play your plan forward {DEFAULT_RUNS.toLocaleString("en-US")} times. {REAL_MARKETS
+          We play your plan forward {FUTURES} times. {REAL_MARKETS
             ? `Each time it runs through real years since ${FIRST_YEAR}, about ${STRETCH_YEARS} in a row before it jumps to another time. So crashes, inflation and recoveries come the way they really did.`
             : "Each time, every year gets its own random return for stocks and bonds."} A future counts as lasting when every bill is paid in every year to age {settings.maxAge}.
           One short year is a miss, even if later years recover.
@@ -37,9 +37,9 @@ export function ExplainPanel({ topic, plan, snapshots }: {
           { id: "inflation", title: "Inflation", value: formatPercent(settings.inflationRate) },
         ]} />
         <p>
-          The same {DEFAULT_RUNS.toLocaleString("en-US")} markets are used each time, so a change in the answer comes from your
+          The same {FUTURES} markets are used each time, so a change in the answer comes from your
           change and not from luck. Another set of {REAL_MARKETS ? "futures" : "random markets"} would move it by a few futures in 100, so treat small
-          differences as a tie.
+          differences as a tie.{REAL_MARKETS && " Other versions of your plan meet the first 1,000 of them, which is enough to compare."}
         </p>
         {settings.badStart && <p>Your plan is also set to retire into a bad start: its first ten years without work repeat 1965 to 1974 in every future.</p>}
         <p>

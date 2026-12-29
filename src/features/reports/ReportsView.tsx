@@ -25,7 +25,7 @@ export function ReportsView({ plan, snapshots, simulation, onExportJson }: Repor
   const versions = useMemo(() => (plan.versions ?? []).slice(-MAX_VERSIONS), [plan.versions]);
   const others = useMemo(() => versions.map((item) => ({ ...item, plan: applyChanges(plan, item.changes) })), [plan, versions]);
   const otherPlans = useMemo(() => others.map((item) => item.plan), [others]);
-  const { results } = useSimulations(otherPlans);
+  const { results } = useSimulations(otherPlans, { base: simulation });
   const contenders: Contender[] = useMemo(() => [
     { id: "plan", name: "The plan", plan, snapshots, simulated: simulation },
     ...others.map((item, index) => ({

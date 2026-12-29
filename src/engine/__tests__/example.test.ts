@@ -1,14 +1,16 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { PlanData } from "../../types";
 import { getDefaultPlan } from "../defaults";
 import { simulationToday } from "../display";
 import { savedExampleResult } from "../example";
 import { runMonteCarloSimulation } from "../monteCarlo";
-import { runRealMarketSimulation } from "../realMarkets";
+import type { SimulationResult } from "../percentiles";
+import { FULL_RUNS, runRealMarketSimulation } from "../realMarkets";
 
 /** The example starts in the year it is opened, so the file holds a few years ahead. */
 const FIRST_YEARS = [2026, 2027, 2028, 2029, 2030];
 
-function rowsFor(year: number, run: typeof runMonteCarloSimulation): number[][] {
+function rowsFor(year: number, run: (plan: PlanData) => SimulationResult): number[][] {
   vi.setSystemTime(new Date(year, 5, 1));
   const plan = getDefaultPlan();
   return simulationToday(run(plan), plan.settings).years
@@ -20,12 +22,12 @@ describe("the example's saved result", () => {
 
   it.each([
     ["random years", runMonteCarloSimulation, "../exampleYears.json"],
-    ["real markets", runRealMarketSimulation, "../exampleYearsReal.json"],
+    ["real markets", (plan: PlanData) => runRealMarketSimulation(plan, FULL_RUNS), "../exampleYearsReal.json"],
   ] as const)("is what the engine says today, for %s", async (_, run, file) => {
     vi.useFakeTimers({ toFake: ["Date"] });
     const lines = FIRST_YEARS.map((year) => `  "${year}": [\n${rowsFor(year, run).map((row) => `    ${JSON.stringify(row)}`).join(",\n")}\n  ]`);
     await expect(`{\n${lines.join(",\n")}\n}\n`).toMatchFileSnapshot(file);
-  }, 60_000);
+  }, 180_000);
 
   it("is only for the untouched example, in a year that the file holds", () => {
     vi.useFakeTimers({ toFake: ["Date"] });

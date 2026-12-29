@@ -2,7 +2,7 @@ import type { PlanData, PlanSettings } from "../types";
 import { inPlanTerms, MARKET_YEARS, type HistoricalReturn } from "./marketHistory";
 import { DEFAULT_RUNS, SEED } from "./monteCarlo";
 import { openingOf, OPENINGS } from "./openings";
-import { summarizeRuns, type SimulationResult } from "./percentiles";
+import { collectRuns, type SimulationResult } from "./percentiles";
 import { BOND_RETURN, expectedSavings, simulatePlan, type MarketYear } from "./projection";
 import { seededRandom } from "./random";
 
@@ -53,35 +53,64 @@ export function drawStretches(length: number, available: number, random: () => n
   return picks;
 }
 
+/** Futures for the plan itself. Other versions of it meet the first `DEFAULT_RUNS` of them. */
+export const FULL_RUNS = 5000;
+
+/** A fixed number of years for each future, so a longer plan doesn't shift the next future's draws. */
+const drawYearsFor = (settings: PlanSettings): number => Math.max(80, settings.maxAge - settings.currentAge + 1);
+
+/** Places in `MARKET_YEARS` that one of the futures runs through, a place for each year of the plan. */
+export function picksOf(settings: PlanSettings, future: number): number[] {
+  const random = seededRandom(SEED);
+  const length = drawYearsFor(settings);
+  for (let index = 0; index < future * length * 2; index++) random();
+  return drawStretches(length, MARKET_YEARS.length, random).slice(0, Math.max(0, settings.maxAge - settings.currentAge + 1));
+}
+
 /**
- * Many futures made of real years. Stocks, bonds and inflation of a year stay together, and so do crashes and
- * what followed them. The random source is seeded, so every version of a plan meets the same futures.
+ * Many futures made of real years, some at a time, so that a first answer can be shown early. Stocks, bonds and
+ * inflation of a year stay together, and so do crashes and what followed them. The random source is seeded, so
+ * every version of a plan meets the same futures.
  */
+export function startRealMarkets(plan: PlanData, random: () => number = seededRandom(SEED)) {
+  const { settings } = plan;
+  const markets = marketsForPlan(settings);
+  const savings = expectedSavings(plan);
+  const toRetirement = Math.max(0, (settings.retirementAge ?? 65) - settings.currentAge);
+  const drawYears = drawYearsFor(settings);
+  const collected = collectRuns(settings);
+
+  return {
+    add(runs: number): void {
+      for (let run = 0; run < runs; run++) {
+        const picks = drawStretches(drawYears, markets.length, random);
+        collected.add(
+          simulatePlan(plan, (yearIndex) => markets[picks[yearIndex]], savings),
+          { opening: openingOf(picks.slice(toRetirement).map((pick) => MARKET_YEARS[pick])) },
+        );
+      }
+    },
+    result(): SimulationResult {
+      const all = collected.result();
+      if (all.years.length === 0) return all;
+      return {
+        ...all,
+        openings: OPENINGS.flatMap((id) => {
+          const count = all.runs.filter((run) => run.opening === id).length;
+          return count === 0 ? [] : [{ id, count, years: collected.bandsWhere((run) => run.opening === id) }];
+        }),
+        ...(all.runs.length > DEFAULT_RUNS ? { firstSuccess: collected.successOfFirst(DEFAULT_RUNS) } : {}),
+      };
+    },
+  };
+}
+
 export function runRealMarketSimulation(
   plan: PlanData,
   numRuns: number = DEFAULT_RUNS,
   random: () => number = seededRandom(SEED),
 ): SimulationResult {
-  const { settings } = plan;
-  const runs = Math.max(0, Math.floor(numRuns));
-  const markets = marketsForPlan(settings);
-  const savings = expectedSavings(plan);
-  const toRetirement = Math.max(0, (settings.retirementAge ?? 65) - settings.currentAge);
-  // A fixed number of years, so a longer plan doesn't shift the next future's draws.
-  const drawYears = Math.max(80, settings.maxAge - settings.currentAge + 1);
-  const futures = Array.from({ length: runs }, () => drawStretches(drawYears, markets.length, random));
-
-  const paths = futures.map((picks) => simulatePlan(plan, (yearIndex) => markets[picks[yearIndex]], savings));
-  const all = summarizeRuns(paths, undefined, settings);
-  if (all.years.length === 0) return all;
-
-  const kinds = futures.map((picks) => openingOf(picks.slice(toRetirement).map((pick) => MARKET_YEARS[pick])));
-  return {
-    ...all,
-    runs: all.runs.map((run, index) => ({ ...run, opening: kinds[index] })),
-    openings: OPENINGS.flatMap((id) => {
-      const own = paths.filter((_, index) => kinds[index] === id);
-      return own.length === 0 ? [] : [{ id, count: own.length, years: summarizeRuns(own).years }];
-    }),
-  };
+  const futures = startRealMarkets(plan, random);
+  futures.add(Math.max(0, Math.floor(numRuns)));
+  return futures.result();
 }

@@ -27,7 +27,7 @@ export function AbroadView({ plan, snapshots, simulation, onChange }: {
   const { abroad } = settings;
   const patch = (updates: Partial<LifeAbroad>) => abroad && onChange({ ...settings, abroad: { ...abroad, ...updates } });
   const stay = useMemo(() => (abroad ? [{ ...plan, settings: { ...settings, abroad: undefined } }] : []), [abroad, plan, settings]);
-  const { results, isRunning } = useSimulations(stay);
+  const { results, isRunning } = useSimulations(stay, { base: simulation });
   const score = (result: SimulationResult | undefined): string => {
     const success = result ? successOf(result) : null;
     return success === null ? "…" : `${outOf100(success)} of 100`;
