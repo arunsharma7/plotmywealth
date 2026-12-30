@@ -16,6 +16,8 @@ export interface PlansViewProps {
   onRenamePlan: (name: string) => void;
   onSaveAsNew: (name: string) => void;
   onStart: () => void;
+  /** Opens the welcome page, the start screen outside the app shell. */
+  onWelcome?: () => void;
   place: PlanPlace;
   /** Plans on this device that wait for a decision. */
   waiting: WaitingPlan[];
@@ -38,7 +40,7 @@ const FORM: Record<"rename" | "copy", { label: string; button: string }> = {
 
 export function PlansView({
   currentUser, activePlanName, activePlanId, savedPlans,
-  onSelectPlan, onRenamePlan, onSaveAsNew, onStart, place, waiting, onDecide, onErase, versions, onCompare, onDeletePlan, onExportJson, onImportJson, onSignIn,
+  onSelectPlan, onRenamePlan, onSaveAsNew, onStart, onWelcome, place, waiting, onDecide, onErase, versions, onCompare, onDeletePlan, onExportJson, onImportJson, onSignIn,
 }: PlansViewProps) {
   const [action, setAction] = useState<Action>(null);
   const [name, setName] = useState("");
@@ -145,6 +147,7 @@ export function PlansView({
           <Lines items={[
             { id: "new", title: "Start a new plan", meta: currentUser ? "Five short questions" : "Five short questions. It takes the place of the open plan", onClick: onStart },
             { id: "import", title: "Open a plan file", meta: "Replaces the figures of the plan that is open now. Undo takes it back", onClick: () => pickTextFile("application/json,.json", onImportJson) },
+            ...(onWelcome ? [{ id: "welcome", title: "Welcome page", meta: "The start page, with the example and five questions", onClick: onWelcome }] : []),
           ]} />
         </Section>
       )}

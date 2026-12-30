@@ -2,8 +2,10 @@ import { Icon, Page } from "../../ui/components";
 import { NAV_GROUPS, PAGES, PHONE_NAV, type PageId } from "../pages";
 
 /** The rest of the menu on a phone. */
-export function MoreView({ onGo, signedIn, onSignIn, onSignOut }: {
+export function MoreView({ onGo, onWelcome, signedIn, onSignIn, onSignOut }: {
   onGo: (page: PageId) => void;
+  /** Opens the welcome page, the start screen outside the app shell. */
+  onWelcome?: () => void;
   signedIn: boolean;
   onSignIn: (() => void) | null;
   onSignOut: () => void;
@@ -21,6 +23,11 @@ export function MoreView({ onGo, signedIn, onSignIn, onSignOut }: {
               <Icon name={PAGES[id].icon ?? "plan"} size={20} /><span>{PAGES[id].title}</span><Icon name="right" />
             </button>
           ))}
+          {group.label === "You" && onWelcome && (
+            <button type="button" onClick={onWelcome}>
+              <Icon name="home" size={20} /><span>Welcome page</span><Icon name="right" />
+            </button>
+          )}
         </nav>
       ))}
       <div className="pmw-more-group">

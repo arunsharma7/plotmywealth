@@ -14,6 +14,15 @@ Notes for anyone who changes the code, people and coding agents alike. Open only
 | The build without accounts for a public site | `docs/04-public-site.md` |
 | Overview, local development, scripts | `README.md` |
 
+## Two versions, one codebase
+
+Every change must work in both. Never fork the code or make a second copy.
+
+- **Home copy:** one container with the app and PocketBase. Accounts are optional, and plans are saved on the owner's server. Build: `npm run build`
+- **Public site, https://plotmywealth.com:** the same app as static files. No accounts, no database, and no requests to any server. People can enter their own numbers, which stay in their browser. Build: `npm run build:public`
+
+Anything that needs an account, a server or the internet goes behind `HAS_ACCOUNTS` in `src/edition.ts`. Read `docs/04-public-site.md` first, and run `bash scripts/check.sh` before opening a pull request.
+
 ## Non-negotiable rules
 
 1. **One brand:** the product is **Plot My Wealth**, and its name comes from `src/brand.ts`.

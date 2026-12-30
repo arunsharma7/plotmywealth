@@ -18,6 +18,8 @@ const IS_MAC = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(naviga
 export interface WorkbenchShellProps {
   page: PageId;
   onGo: (page: PageId) => void;
+  /** Opens the welcome page, the start screen outside the app shell. */
+  onWelcome?: () => void;
   planName: string;
   syncStatus: SyncStatus;
   place: PlanPlace;
@@ -97,7 +99,7 @@ function followLink(event: React.MouseEvent, go: () => void): void {
 }
 
 export function WorkbenchShell({
-  page, onGo, planName, syncStatus, place, canUndo, canRedo, onUndo, onRedo, onSave, onOpenSearch,
+  page, onGo, onWelcome, planName, syncStatus, place, canUndo, canRedo, onUndo, onRedo, onSave, onOpenSearch,
   currentUser, onSignIn, onSignOut,
   inspectorOpen, inspectorTitle, inspectorSubtitle, onCloseInspector, inspectorContent, inspectorFooter, children,
 }: WorkbenchShellProps) {
@@ -120,7 +122,13 @@ export function WorkbenchShell({
       <a className="pmw-skip" href="#main" onClick={(event) => { event.preventDefault(); mainRef.current?.focus(); }}>Skip to the page</a>
 
       <aside className="pmw-side" aria-label="Menu">
-        <button type="button" className="pmw-side-brand" onClick={() => onGo("home")}>
+        <button
+          type="button"
+          className="pmw-side-brand"
+          title={page === "home" && onWelcome ? "Open the welcome page" : "Go to Home"}
+          aria-label={page === "home" && onWelcome ? "Plot My Wealth. Open the welcome page" : undefined}
+          onClick={() => (page === "home" && onWelcome ? onWelcome() : onGo("home"))}
+        >
           <BrandMark size={27} />Plot My Wealth
         </button>
         <button type="button" className="pmw-side-plan" onClick={() => onGo("plans")}>
@@ -144,6 +152,11 @@ export function WorkbenchShell({
           </nav>
         ))}
         <div className="pmw-side-gap" />
+        {onWelcome && (
+          <button type="button" className="pmw-side-item" onClick={onWelcome}>
+            <Icon name="home" />Welcome page
+          </button>
+        )}
         <button type="button" className="pmw-side-item" aria-current={page === "help" ? "page" : undefined} onClick={() => onGo("help")}>
           <Icon name="help" />Help and guides
         </button>

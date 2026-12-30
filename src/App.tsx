@@ -217,6 +217,7 @@ function WorkbenchApp() {
       ...Object.values(PAGES).filter((info) => info.id !== "more").map((info) => ({
         id: `go-${info.id}`, group: "Go to", label: info.title, keywords: info.id === "stress-test" ? "scenarios futures simulation" : undefined, run: () => go(info.id),
       })),
+      { id: "go-welcome", group: "Go to", label: "Welcome page", keywords: "start landing home example", run: () => open("welcome") },
       ...GUIDES.map((guide) => ({ id: `guide-${guide.id}`, group: "Guides", label: guide.title, keywords: guide.keywords, run: () => setPath(`help/${guide.id}`) })),
       ...([
         ["account", plan.accounts.map((item) => [item.id, item.accountName])], ["income", plan.income.map((item) => [item.id, item.name])],
@@ -361,7 +362,7 @@ function WorkbenchApp() {
     const leave = () => go("home");
     return (
       <>
-        {entry === "welcome" && <WelcomeView hasPlan={store.stage === "ready" && !example} onOpen={open} onLeave={leave} />}
+        {entry === "welcome" && <WelcomeView hasPlan={store.stage === "ready" && !example} signedIn={store.currentUser !== null} onOpen={open} onLeave={leave} />}
         {entry === "start" && (
           <StartView
             replaces={store.stage === "ready" && !example ? plan.settings.name : null}
@@ -420,6 +421,7 @@ function WorkbenchApp() {
       <WorkbenchShell
         page={page}
         onGo={go}
+        onWelcome={() => open("welcome")}
         planName={plan.settings.name}
         syncStatus={store.syncStatus}
         place={store.place}
@@ -593,6 +595,7 @@ function WorkbenchApp() {
             onRenamePlan={(name) => void store.renamePlan(name)}
             onSaveAsNew={(name) => void store.saveAsNew(name)}
             onStart={() => open("start")}
+            onWelcome={() => open("welcome")}
             place={store.place}
             waiting={store.waiting}
             onDecide={store.askAgain}
@@ -618,7 +621,7 @@ function WorkbenchApp() {
           />
         )}
         {page === "more" && (
-          <MoreView onGo={go} signedIn={store.currentUser !== null} onSignIn={signIn} onSignOut={() => signOut()} />
+          <MoreView onGo={go} onWelcome={() => open("welcome")} signedIn={store.currentUser !== null} onSignIn={signIn} onSignOut={() => signOut()} />
         )}
       </WorkbenchShell>
 

@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { StartView } from "../../features/start/StartView";
 import { planFromAnswers, type FirstAnswers } from "../firstPlan";
+import { runProjection } from "../projection";
 
 const base: FirstAnswers = {
   age: 40, partnerAge: 38, yearlyPay: 140_000, monthlySpending: 6_500, savings: 180_000, savingsKind: "401k", retirementAge: 64,
@@ -147,5 +148,197 @@ describe("StartView savings breakdown", () => {
     expect(collapsed).toContain('aria-expanded="false"');
     expect(collapsed).toContain("Break down by account");
     expect(collapsed).not.toContain("Use two totals instead");
+  });
+});
+
+describe("housing in the five sentences", () => {
+  it("keeps the exact legacy plan when housing is missing or rent", () => {
+    for (const housing of [undefined, "rent"] as const) {
+      const plan = planFromAnswers({ ...base, housing }, 2027);
+      expect(plan.realAssets).toEqual([]);
+      expect(plan.liabilities).toEqual([]);
+      expect(plan.expenses).toHaveLength(1);
+      expect(plan.expenses[0].amount).toBe(base.monthlySpending * 12);
+      expect(plan.settings.retirementSpending).toBe(base.monthlySpending * 12);
+    }
+    const missing = planFromAnswers(base, 2027);
+    const rent = planFromAnswers({ ...base, housing: "rent", homeValue: 900_000, mortgageBalance: 300_000, mortgagePayment: 2_000 }, 2027);
+    expect(rent).toEqual({ ...missing, settings: { ...missing.settings, name: rent.settings.name } });
+  });
+
+  it("creates a home and linked loan for a mortgage and keeps living from double-counting it", () => {
+    const plan = planFromAnswers({
+      ...base, housing: "mortgage", homeValue: 550_000, mortgageBalance: 280_000, mortgagePayment: 2_000,
+    }, 2027);
+    expect(plan.realAssets).toEqual([{
+      id: "home", assetType: "house", name: "Home", purchaseYear: 2027, purchasePrice: 550_000,
+      currentValue: 550_000, growthRate: 0.03, saleCostPercent: 6,
+    }]);
+    expect(plan.liabilities).toEqual([{
+      id: "mortgage", name: "Home loan", liabilityType: "mortgage", currentBalance: 280_000,
+      interestRate: 0.06, monthlyPayment: 2_000, linkedAssetId: "home", isPaidOff: false,
+      interestIsTaxDeductible: true,
+    }]);
+    expect(plan.expenses[0]).toMatchObject({ id: "living", name: "Everyday living", amount: (6_500 - 2_000) * 12 });
+    expect(plan.settings.retirementSpending).toBe((6_500 - 2_000) * 12);
+  });
+
+  it("clamps mortgage payment above monthly spending at zero living", () => {
+    const plan = planFromAnswers({
+      ...base, housing: "mortgage", homeValue: 550_000, mortgageBalance: 280_000, mortgagePayment: 9_000,
+    }, 2027);
+    expect(plan.expenses[0].amount).toBe(0);
+    expect(plan.settings.retirementSpending).toBe(0);
+  });
+
+  it("pays the first-plan mortgage off automatically in the projection", () => {
+    const plan = planFromAnswers({
+      ...base, housing: "mortgage", homeValue: 550_000, mortgageBalance: 280_000, mortgagePayment: 2_000,
+    }, 2027);
+    const years = runProjection(plan);
+    const paidOff = years.find((year) => year.totalLiabilities === 0);
+    expect(paidOff).toBeDefined();
+    expect(paidOff!.year).toBeGreaterThan(2027);
+    expect(paidOff!.year).toBeLessThanOrEqual(2027 + 30);
+  });
+
+  it("omits the loan when mortgage balance is zero and never subtracts a payment without a balance", () => {
+    const plan = planFromAnswers({
+      ...base, housing: "mortgage", homeValue: 550_000, mortgageBalance: 0, mortgagePayment: 2_000,
+    }, 2027);
+    expect(plan.realAssets).toHaveLength(1);
+    expect(plan.liabilities).toEqual([]);
+    expect(plan.expenses[0].amount).toBe(base.monthlySpending * 12);
+    expect(plan.settings.retirementSpending).toBe(base.monthlySpending * 12);
+  });
+
+  it("clamps negative mortgage inputs to zero safely", () => {
+    const plan = planFromAnswers({
+      ...base, housing: "mortgage", homeValue: -100, mortgageBalance: -1_000, mortgagePayment: -500,
+    }, 2027);
+    expect(plan.realAssets).toEqual([]);
+    expect(plan.liabilities).toEqual([]);
+    expect(plan.expenses[0].amount).toBe(base.monthlySpending * 12);
+  });
+
+  it("creates a paid-off home with no liability when owned", () => {
+    const plan = planFromAnswers({
+      ...base, housing: "owned", homeValue: 550_000, mortgageBalance: 280_000, mortgagePayment: 2_000,
+    }, 2027);
+    expect(plan.realAssets).toEqual([{
+      id: "home", assetType: "house", name: "Home", purchaseYear: 2027, purchasePrice: 550_000,
+      currentValue: 550_000, growthRate: 0.03, saleCostPercent: 6,
+    }]);
+    expect(plan.liabilities).toEqual([]);
+    expect(plan.expenses[0].amount).toBe(base.monthlySpending * 12);
+    expect(plan.settings.retirementSpending).toBe(base.monthlySpending * 12);
+  });
+
+  it("keeps an unlinked loan when a mortgage has no home value", () => {
+    for (const homeValue of [undefined, 0] as const) {
+      const plan = planFromAnswers({
+        ...base, housing: "mortgage", homeValue, mortgageBalance: 120_000, mortgagePayment: 900,
+      }, 2027);
+      expect(plan.realAssets).toEqual([]);
+      expect(plan.liabilities).toHaveLength(1);
+      expect(plan.liabilities[0]).toMatchObject({ id: "mortgage", currentBalance: 120_000, monthlyPayment: 900 });
+      expect(plan.liabilities[0]).not.toHaveProperty("linkedAssetId");
+      expect(plan.expenses[0].amount).toBe((base.monthlySpending - 900) * 12);
+    }
+  });
+
+  it("never subtracts a zero mortgage payment from living costs", () => {
+    const plan = planFromAnswers({
+      ...base, housing: "mortgage", homeValue: 550_000, mortgageBalance: 280_000, mortgagePayment: 0,
+    }, 2027);
+    expect(plan.liabilities).toHaveLength(1);
+    expect(plan.liabilities[0].monthlyPayment).toBe(0);
+    expect(plan.expenses[0].amount).toBe(base.monthlySpending * 12);
+    expect(plan.settings.retirementSpending).toBe(base.monthlySpending * 12);
+  });
+
+  it("treats non-finite mortgage inputs as zero", () => {
+    const plan = planFromAnswers({
+      ...base, housing: "mortgage", homeValue: Number.NaN, mortgageBalance: Number.POSITIVE_INFINITY, mortgagePayment: Number.NaN,
+    }, 2027);
+    expect(plan.realAssets).toEqual([]);
+    expect(plan.liabilities).toEqual([]);
+    expect(plan.expenses[0].amount).toBe(base.monthlySpending * 12);
+    expect(plan.settings.retirementSpending).toBe(base.monthlySpending * 12);
+  });
+
+  it("skips the home when owned with zero or missing value", () => {
+    for (const homeValue of [undefined, 0, -50_000]) {
+      const plan = planFromAnswers({ ...base, housing: "owned", homeValue }, 2027);
+      expect(plan.realAssets).toEqual([]);
+      expect(plan.liabilities).toEqual([]);
+      expect(plan.expenses[0].amount).toBe(base.monthlySpending * 12);
+    }
+  });
+});
+
+describe("StartView housing sentence", () => {
+  const nothing = () => undefined;
+  const render = (answers: FirstAnswers) => renderToStaticMarkup(createElement(StartView, {
+    replaces: null, planName: "My first plan", signedIn: false, answers,
+    onAnswers: nothing, onDone: nothing, onFile: nothing, onLeave: null, onSignIn: null,
+  }));
+
+  it("renders the housing dropdown on rent by default with no extra fields", () => {
+    const markup = render(base);
+    expect(markup).toContain('aria-label="Housing"');
+    expect(markup).toContain('<option value="rent" selected="">rent.</option>');
+    expect(markup).toContain("have a home loan.");
+    expect(markup).toContain("own our home paid off.");
+    expect(markup).not.toContain("own my home paid off.");
+    expect(markup).not.toContain("About ");
+    expect(markup).not.toContain("Worth about");
+  });
+
+  it("shows the mortgage inline fields and quiet payoff line when selected", () => {
+    const markup = render({
+      ...base, housing: "mortgage", mortgagePayment: 2_000, mortgageBalance: 280_000, homeValue: 550_000,
+    });
+    expect(markup).toContain('<option value="mortgage" selected="">have a home loan.</option>');
+    expect(markup).toContain("is the loan,");
+    expect(markup).toContain("left on a");
+    expect(markup).toContain("home.");
+    expect(markup).toContain('aria-label="Monthly home loan payment"');
+    expect(markup).toContain('aria-label="Home loan balance left"');
+    expect(markup).toContain('aria-label="Home value today"');
+    expect(markup).toMatch(/Paid off at age \d+ \(\d{4}\) · assumed 6% rate, editable later/);
+  });
+
+  it("shows the owned home value and never a loan field when selected", () => {
+    const markup = render({ ...base, housing: "owned", homeValue: 550_000 });
+    expect(markup).toContain('<option value="owned" selected="">own our home paid off.</option>');
+    expect(markup).toContain("Worth about");
+    expect(markup).toContain("today.");
+    expect(markup).toContain('aria-label="Home value today"');
+    expect(markup).not.toContain('aria-label="Monthly home loan payment"');
+    expect(markup).not.toContain("is the loan,");
+  });
+
+  it("says the payment does not cover interest, without the assumed-rate note, when it is too small", () => {
+    // $1,000 a month is below the $1,400 a month of interest on $280,000 at 6%.
+    const markup = render({
+      ...base, housing: "mortgage", mortgagePayment: 1_000, mortgageBalance: 280_000, homeValue: 550_000,
+    });
+    expect(markup).toContain("Payment doesn&#x27;t cover interest");
+    expect(markup).not.toContain("assumed 6% rate");
+  });
+
+  it("says no monthly payment, without the assumed-rate note, when the payment is zero", () => {
+    const markup = render({
+      ...base, housing: "mortgage", mortgagePayment: 0, mortgageBalance: 280_000, homeValue: 550_000,
+    });
+    expect(markup).toContain("No monthly payment");
+    expect(markup).not.toContain("assumed 6% rate");
+  });
+
+  it("says own my home paid off when planning alone", () => {
+    const markup = render({ ...base, partnerAge: undefined, housing: "owned", homeValue: 400_000 });
+    expect(markup).toContain("own my home paid off.");
+    expect(markup).not.toContain("own our home paid off.");
   });
 });

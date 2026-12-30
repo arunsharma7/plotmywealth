@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { planFromAnswers, successOf, type FirstAnswers, type SavingsBuckets, type SavingsKind } from "../../engine";
+import { loanPayoffSummary, planFromAnswers, successOf, type FirstAnswers, type HousingKind, type SavingsBuckets, type SavingsKind } from "../../engine";
 import { useSimulation } from "../../engine/useSimulationWorker";
 import type { PlanData } from "../../types";
 import { FanChart } from "../../ui/charts";
@@ -25,7 +25,7 @@ export interface StartViewProps {
 
 const FIRST: FirstAnswers = {
   age: 40, partnerAge: 38, yearlyPay: 140_000, monthlySpending: 6_500, savings: 180_000, savingsKind: "401k",
-  buckets: { "401k": 140_000, brokerage: 40_000 }, retirementAge: 64,
+  buckets: { "401k": 140_000, brokerage: 40_000 }, retirementAge: 64, housing: "rent",
 };
 
 const BUCKET_ORDER: readonly SavingsKind[] = ["401k", "roth", "brokerage", "cash"];
@@ -100,6 +100,29 @@ export function StartView({ replaces, planName, signedIn, answers: before, onAns
   const setBucket = (kind: SavingsKind, value: number) =>
     setBuckets((current) => ({ ...current, [kind]: value }));
 
+  const setHousing = (kind: HousingKind) => {
+    setAnswers((current) => {
+      if (kind === "mortgage") {
+        return {
+          ...current,
+          housing: "mortgage",
+          mortgagePayment: current.mortgagePayment ?? Math.min(2_000, Math.round(current.monthlySpending * 0.35)),
+          mortgageBalance: current.mortgageBalance ?? 280_000,
+          homeValue: current.homeValue ?? 550_000,
+        };
+      }
+      if (kind === "owned") {
+        return { ...current, housing: "owned", homeValue: current.homeValue ?? 550_000 };
+      }
+      return { ...current, housing: "rent" };
+    });
+  };
+
+  const housing = answers.housing ?? "rent";
+  const mortgageLoan = housing === "mortgage" ? plan.liabilities.find((item) => item.id === "mortgage") : undefined;
+  const payoff = mortgageLoan ? loanPayoffSummary(mortgageLoan, plan.settings, plan) : null;
+  const smallLine = { display: "block", marginTop: 2, fontFamily: "var(--font-sans)" } as React.CSSProperties;
+
   // Only offered when Roth and cash are zero, so collapsing never reclassifies or hides them.
   const collapseBuckets = () => setExpanded(false);
 
@@ -117,7 +140,37 @@ export function StartView({ replaces, planName, signedIn, answers: before, onAns
               ? <p>I'm {blank("age", "Your age", 18, 90)}.</p>
               : <p>I'm {blank("age", "Your age", 18, 90)} and my partner is {blank("partnerAge", "Your partner's age", 18, 90)}.</p>}
             <p>{we} earn {blank("yearlyPay", "Yearly income before tax", 0, 50_000_000)} a year before tax.</p>
-            <p>{we} spend {blank("monthlySpending", "Spending a month", 0, 5_000_000)} a month, home loan or rent included.</p>
+            <p>
+              {we} spend {blank("monthlySpending", "Spending a month", 0, 5_000_000)} a month, and {alone ? "I" : "we"}{" "}
+              <select
+                className="pmw-blank-select" aria-label="Housing" value={housing}
+                onChange={(event) => setHousing(event.target.value as HousingKind)}
+              >
+                <option value="rent">rent.</option>
+                <option value="mortgage">have a home loan.</option>
+                <option value="owned">{alone ? "own my home paid off." : "own our home paid off."}</option>
+              </select>
+              {(housing === "mortgage" || housing === "owned") && (
+                <span className="pmw-small" style={smallLine}>
+                  {housing === "mortgage" ? (
+                    <>
+                      About {moneyBlank(answers.mortgagePayment ?? 0, "Monthly home loan payment", (next) => setAnswers((current) => ({ ...current, mortgagePayment: next })))}/mo is the loan,
+                      with {moneyBlank(answers.mortgageBalance ?? 0, "Home loan balance left", (next) => setAnswers((current) => ({ ...current, mortgageBalance: next })))} left on a{" "}
+                      {moneyBlank(answers.homeValue ?? 0, "Home value today", (next) => setAnswers((current) => ({ ...current, homeValue: next })))} home.
+                      {payoff && (
+                        <span style={{ display: "block" }}>
+                          {payoff.startsWith("Paid off") ? `${payoff} · assumed 6% rate, editable later` : payoff}
+                        </span>
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      Worth about {moneyBlank(answers.homeValue ?? 0, "Home value today", (next) => setAnswers((current) => ({ ...current, homeValue: next })))} today.
+                    </>
+                  )}
+                </span>
+              )}
+            </p>
             {showExpanded
               ? (
                 <p>
