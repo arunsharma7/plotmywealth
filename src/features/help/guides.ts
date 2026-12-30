@@ -149,7 +149,7 @@ export const GUIDES: readonly Guide[] = [
       ] : [
         { title: "What we see", text: "Not your numbers. Every calculation runs on your device, and the page tells your browser not to send anything anywhere. There are no accounts, no cookies and no visitor counting. Only your choice of theme stays in your browser. The company that hosts these pages sees ordinary visit details, such as your internet address and the time, as with any website." },
       ]),
-      { title: HAS_ACCOUNTS ? "Without one" : "How long a plan lasts", text: "The plan is only in that browser tab and goes when you close it. An app on a phone's home screen keeps it on the phone for 30 minutes after you leave, and erases it the next time you open the app after that. Download a copy if it matters." },
+      { title: HAS_ACCOUNTS ? "Without one" : "How long a plan lasts", text: "The plan is only in that browser tab and goes away when you close it. An app on a phone's home screen keeps it on the phone for 30 minutes after you leave, and erases it the next time you open the app after that. Download a copy if it matters." },
       { title: "On a computer you share", text: `Some browsers can bring back a closed tab with what was in it. The app then asks before it shows a plan that was left for more than 30 minutes. Erase now, under ${HAS_ACCOUNTS ? "Account and settings" : "Settings"}, removes it for good. Files you downloaded stay until you delete them.` },
       ...(HAS_ACCOUNTS ? [
         { title: "Outside your home network", text: "Over plain http others on the same network could read along. That is fine at home. If you open the app from elsewhere, have your server use https." },

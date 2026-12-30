@@ -291,32 +291,40 @@ describe("StartView housing sentence", () => {
     expect(markup).toContain("have a home loan.");
     expect(markup).toContain("own our home paid off.");
     expect(markup).not.toContain("own my home paid off.");
-    expect(markup).not.toContain("About ");
-    expect(markup).not.toContain("Worth about");
+    expect(markup).not.toContain("pmw-sub-ledger");
+    expect(markup).not.toContain("Loan payment");
+    expect(markup).not.toContain("Home value today");
   });
 
-  it("shows the mortgage inline fields and quiet payoff line when selected", () => {
+  it("shows the mortgage sub-ledger fields and quiet payoff line when selected", () => {
     const markup = render({
       ...base, housing: "mortgage", mortgagePayment: 2_000, mortgageBalance: 280_000, homeValue: 550_000,
     });
     expect(markup).toContain('<option value="mortgage" selected="">have a home loan.</option>');
-    expect(markup).toContain("is the loan,");
-    expect(markup).toContain("left on a");
-    expect(markup).toContain("home.");
+    expect(markup).toContain('role="group" aria-label="Home loan details"');
+    expect(markup).toContain("pmw-sub-row");
+    expect(markup).toContain("Loan payment");
+    expect(markup).toContain("/ mo");
+    expect(markup).toContain("Balance left");
+    expect(markup).toContain("Home value today");
     expect(markup).toContain('aria-label="Monthly home loan payment"');
     expect(markup).toContain('aria-label="Home loan balance left"');
     expect(markup).toContain('aria-label="Home value today"');
-    expect(markup).toMatch(/Paid off at age \d+ \(\d{4}\) · assumed 6% rate, editable later/);
+    expect(markup).toMatch(/Paid off at age \d+ \(\d{4}\) · at an assumed 6% rate, editable later/);
+    expect(markup).not.toContain("is for the loan,");
+    expect(markup).not.toContain("Worth about");
   });
 
-  it("shows the owned home value and never a loan field when selected", () => {
+  it("shows the owned home value in a sub-ledger and never a loan field when selected", () => {
     const markup = render({ ...base, housing: "owned", homeValue: 550_000 });
     expect(markup).toContain('<option value="owned" selected="">own our home paid off.</option>');
-    expect(markup).toContain("Worth about");
-    expect(markup).toContain("today.");
+    expect(markup).toContain('role="group" aria-label="Home details"');
+    expect(markup).toContain("Home value today");
     expect(markup).toContain('aria-label="Home value today"');
     expect(markup).not.toContain('aria-label="Monthly home loan payment"');
-    expect(markup).not.toContain("is the loan,");
+    expect(markup).not.toContain("Loan payment");
+    expect(markup).not.toContain("Balance left");
+    expect(markup).not.toContain("Worth about");
   });
 
   it("says the payment does not cover interest, without the assumed-rate note, when it is too small", () => {
@@ -336,9 +344,60 @@ describe("StartView housing sentence", () => {
     expect(markup).not.toContain("assumed 6% rate");
   });
 
+  it("shows no payoff note when the loan balance is zero, so the last row stands clean", () => {
+    const markup = render({
+      ...base, housing: "mortgage", mortgagePayment: 2_000, mortgageBalance: 0, homeValue: 550_000,
+    });
+    expect(markup.match(/pmw-sub-row/g)).toHaveLength(3);
+    expect(markup).not.toContain("pmw-sentence-note");
+    expect(markup).not.toContain("Paid off at age");
+  });
+
+  it("shows exactly one clean sub-ledger row for an owned home, with no payoff note", () => {
+    const markup = render({ ...base, housing: "owned", homeValue: 550_000 });
+    expect(markup.match(/pmw-sub-row/g)).toHaveLength(1);
+    expect(markup).not.toContain("pmw-sentence-note");
+  });
+
   it("says own my home paid off when planning alone", () => {
     const markup = render({ ...base, partnerAge: undefined, housing: "owned", homeValue: 400_000 });
     expect(markup).toContain("own my home paid off.");
     expect(markup).not.toContain("own our home paid off.");
+  });
+});
+
+describe("StartView footer links and answer card", () => {
+  const nothing = () => undefined;
+  const render = (answers: FirstAnswers) => renderToStaticMarkup(createElement(StartView, {
+    replaces: null, planName: "My first plan", signedIn: false, answers,
+    onAnswers: nothing, onDone: nothing, onFile: nothing, onLeave: null, onSignIn: null,
+  }));
+
+  it("puts See the full answer between the two entry links and keeps it in the answer card", () => {
+    const markup = render(base);
+    const entryLinks = markup.match(/<div class="pmw-entry-links">[\s\S]*?<\/div>/)?.[0] ?? "";
+    expect(entryLinks).toContain("I&#x27;m planning on my own");
+    expect(entryLinks).toContain('<button type="button" class="pmw-link pmw-link-strong">See the full answer</button>');
+    expect(entryLinks).toContain("Start from a plan file");
+    expect(entryLinks.indexOf("I&#x27;m planning on my own")).toBeLessThan(entryLinks.indexOf("See the full answer"));
+    expect(entryLinks.indexOf("See the full answer")).toBeLessThan(entryLinks.indexOf("Start from a plan file"));
+    expect(entryLinks).not.toContain("Break down by account");
+
+    const answerCard = markup.match(/<section class="pmw-start-answer"[\s\S]*?<\/section>/)?.[0] ?? "";
+    expect(answerCard).toContain(">See the full answer</button>");
+    expect(answerCard).not.toContain("pmw-link-strong");
+
+    const sentenceFour = markup.match(/<p>We&#x27;ve saved[\s\S]*?<\/p>/)?.[0] ?? "";
+    expect(sentenceFour).toContain('<span class="pmw-sentence-action">');
+    expect(sentenceFour).toContain("Break down by account");
+  });
+
+  it("never offers two totals instead when Roth savings would be relabelled by collapsing", () => {
+    const markup = render({ ...base, buckets: { "401k": 140_000, roth: 30_000, brokerage: 40_000 } });
+    const sentenceFour = markup.match(/<p>We&#x27;ve saved[\s\S]*?<\/p>/)?.[0] ?? "";
+    expect(sentenceFour).toContain("Roth accounts");
+    expect(sentenceFour).not.toContain("pmw-sentence-action");
+    expect(sentenceFour).not.toContain("Use two totals instead");
+    expect(markup).not.toContain("Use two totals instead");
   });
 });

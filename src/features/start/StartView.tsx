@@ -121,8 +121,6 @@ export function StartView({ replaces, planName, signedIn, answers: before, onAns
   const housing = answers.housing ?? "rent";
   const mortgageLoan = housing === "mortgage" ? plan.liabilities.find((item) => item.id === "mortgage") : undefined;
   const payoff = mortgageLoan ? loanPayoffSummary(mortgageLoan, plan.settings, plan) : null;
-  const smallLine = { display: "block", marginTop: 2, fontFamily: "var(--font-sans)" } as React.CSSProperties;
-
   // Only offered when Roth and cash are zero, so collapsing never reclassifies or hides them.
   const collapseBuckets = () => setExpanded(false);
 
@@ -150,61 +148,84 @@ export function StartView({ replaces, planName, signedIn, answers: before, onAns
                 <option value="mortgage">have a home loan.</option>
                 <option value="owned">{alone ? "own my home paid off." : "own our home paid off."}</option>
               </select>
-              {(housing === "mortgage" || housing === "owned") && (
-                <span className="pmw-small" style={smallLine}>
-                  {housing === "mortgage" ? (
-                    <>
-                      About {moneyBlank(answers.mortgagePayment ?? 0, "Monthly home loan payment", (next) => setAnswers((current) => ({ ...current, mortgagePayment: next })))}/mo is the loan,
-                      with {moneyBlank(answers.mortgageBalance ?? 0, "Home loan balance left", (next) => setAnswers((current) => ({ ...current, mortgageBalance: next })))} left on a{" "}
-                      {moneyBlank(answers.homeValue ?? 0, "Home value today", (next) => setAnswers((current) => ({ ...current, homeValue: next })))} home.
-                      {payoff && (
-                        <span style={{ display: "block" }}>
-                          {payoff.startsWith("Paid off") ? `${payoff} · assumed 6% rate, editable later` : payoff}
-                        </span>
-                      )}
-                    </>
-                  ) : (
-                    <>
-                      Worth about {moneyBlank(answers.homeValue ?? 0, "Home value today", (next) => setAnswers((current) => ({ ...current, homeValue: next })))} today.
-                    </>
+              {housing === "mortgage" && (
+                <span className="pmw-sentence-sub pmw-sub-ledger" role="group" aria-label="Home loan details">
+                  <span className="pmw-sub-row">
+                    <span className="pmw-sub-label">Loan payment</span>
+                    <span className="pmw-sub-value">
+                      {moneyBlank(answers.mortgagePayment ?? 0, "Monthly home loan payment", (next) => setAnswers((current) => ({ ...current, mortgagePayment: next })))}
+                      <span className="pmw-sub-unit">/ mo</span>
+                    </span>
+                  </span>
+                  <span className="pmw-sub-row">
+                    <span className="pmw-sub-label">Balance left</span>
+                    <span className="pmw-sub-value">
+                      {moneyBlank(answers.mortgageBalance ?? 0, "Home loan balance left", (next) => setAnswers((current) => ({ ...current, mortgageBalance: next })))}
+                    </span>
+                  </span>
+                  <span className="pmw-sub-row">
+                    <span className="pmw-sub-label">Home value today</span>
+                    <span className="pmw-sub-value">
+                      {moneyBlank(answers.homeValue ?? 0, "Home value today", (next) => setAnswers((current) => ({ ...current, homeValue: next })))}
+                    </span>
+                  </span>
+                  {payoff && (
+                    <span className="pmw-sentence-note">
+                      {payoff.startsWith("Paid off") ? `${payoff} · at an assumed 6% rate, editable later` : payoff}
+                    </span>
                   )}
                 </span>
               )}
-            </p>
-            {showExpanded
-              ? (
-                <p>
-                  {we}'ve saved {moneyBlank(buckets["401k"] ?? 0, BUCKET_LABEL["401k"], (next) => setBucket("401k", next))} in 401(k)s and IRAs,{" "}
-                  {moneyBlank(buckets.roth ?? 0, BUCKET_LABEL.roth, (next) => setBucket("roth", next))} in Roth accounts,{" "}
-                  {moneyBlank(buckets.brokerage ?? 0, BUCKET_LABEL.brokerage, (next) => setBucket("brokerage", next))} in brokerage, and{" "}
-                  {moneyBlank(buckets.cash ?? 0, BUCKET_LABEL.cash, (next) => setBucket("cash", next))} in cash.
-                </p>
-              )
-              : (
-                <p>
-                  {we}'ve saved {moneyBlank(buckets["401k"] ?? 0, BUCKET_LABEL["401k"], (next) => setBucket("401k", next))} in 401(k)s and IRAs, and{" "}
-                  {moneyBlank(buckets.brokerage ?? 0, "Saved in cash and brokerage", (next) => setBuckets((current) => ({
-                    "401k": current["401k"] ?? 0,
-                    roth: 0,
-                    brokerage: next,
-                    cash: 0,
-                  })))} in cash and brokerage.
-                </p>
+              {housing === "owned" && (
+                <span className="pmw-sentence-sub pmw-sub-ledger" role="group" aria-label="Home details">
+                  <span className="pmw-sub-row">
+                    <span className="pmw-sub-label">Home value today</span>
+                    <span className="pmw-sub-value">
+                      {moneyBlank(answers.homeValue ?? 0, "Home value today", (next) => setAnswers((current) => ({ ...current, homeValue: next })))}
+                    </span>
+                  </span>
+                </span>
               )}
+            </p>
+            <p>
+              {showExpanded
+                ? (
+                  <>
+                    {we}'ve saved {moneyBlank(buckets["401k"] ?? 0, BUCKET_LABEL["401k"], (next) => setBucket("401k", next))} in 401(k)s and IRAs,{" "}
+                    {moneyBlank(buckets.roth ?? 0, BUCKET_LABEL.roth, (next) => setBucket("roth", next))} in Roth accounts,{" "}
+                    {moneyBlank(buckets.brokerage ?? 0, BUCKET_LABEL.brokerage, (next) => setBucket("brokerage", next))} in brokerage, and{" "}
+                    {moneyBlank(buckets.cash ?? 0, BUCKET_LABEL.cash, (next) => setBucket("cash", next))} in cash.
+                  </>
+                )
+                : (
+                  <>
+                    {we}'ve saved {moneyBlank(buckets["401k"] ?? 0, BUCKET_LABEL["401k"], (next) => setBucket("401k", next))} in 401(k)s and IRAs, and{" "}
+                    {moneyBlank(buckets.brokerage ?? 0, "Saved in cash and brokerage", (next) => setBuckets((current) => ({
+                      "401k": current["401k"] ?? 0,
+                      roth: 0,
+                      brokerage: next,
+                      cash: 0,
+                    })))} in cash and brokerage.
+                  </>
+                )}
+              {(!showExpanded || canCollapse) && (
+                <span className="pmw-sentence-action">
+                  <button
+                    type="button" className="pmw-link" aria-expanded={showExpanded}
+                    onClick={() => (showExpanded ? collapseBuckets() : setExpanded(true))}
+                  >
+                    {showExpanded ? "Use two totals instead" : "Break down by account"}
+                  </button>
+                </span>
+              )}
+            </p>
             <p>{alone ? "I'd" : "We'd"} like to stop work when I'm {blank("retirementAge", "Age you want to stop work", 18, 90)}.</p>
           </div>
           <div className="pmw-entry-links">
             <button type="button" className="pmw-link" onClick={() => setAnswers((current) => ({ ...current, partnerAge: alone ? current.age : undefined }))}>
               {alone ? "I'm planning with a partner" : "I'm planning on my own"}
             </button>
-            {(!showExpanded || canCollapse) && (
-              <button
-                type="button" className="pmw-link" aria-expanded={showExpanded}
-                onClick={() => (showExpanded ? collapseBuckets() : setExpanded(true))}
-              >
-                {showExpanded ? "Use two totals instead" : "Break down by account"}
-              </button>
-            )}
+            <button type="button" className="pmw-link pmw-link-strong" onClick={() => onDone(plan)}>See the full answer</button>
             <button type="button" className="pmw-link" onClick={() => pickTextFile("application/json,.json", onFile)}>Start from a plan file</button>
           </div>
         </Page>
@@ -225,7 +246,7 @@ export function StartView({ replaces, planName, signedIn, answers: before, onAns
           <Button variant="primary" block onClick={() => onDone(plan)}>See the full answer</Button>
           <span className="pmw-small">
             {replaces && !signedIn ? `This takes the place of "${replaces}". Undo brings it back until you close the page. ` : ""}
-            We fill in the rest, such as returns, inflation and Social Security, and show you each guess next.
+            We fill in the rest, such as returns, inflation and Social Security, then show you each guess.
           </span>
         </section>
       </div>

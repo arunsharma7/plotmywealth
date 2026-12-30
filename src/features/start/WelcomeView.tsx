@@ -26,8 +26,8 @@ export function WelcomeView({ hasPlan, signedIn = false, onOpen, onLeave }: {
           </div>
           <span className="pmw-small">
             {HAS_ACCOUNTS
-              ? `You don't need an account to try it. Without one, your numbers ${isHomeScreenApp() ? "are erased 30 minutes after you leave" : "go when you close this tab"}.`
-              : `No account. Your numbers stay on your device, are never sent to us, and ${isHomeScreenApp() ? "are erased 30 minutes after you leave" : "go when you close this tab"}.`}
+              ? `You don't need an account to try it. Without one, your numbers ${isHomeScreenApp() ? "are erased 30 minutes after you leave" : "go away when you close this tab"}.`
+              : `No account. Your numbers stay on your device, are never sent to us, and ${isHomeScreenApp() ? "are erased 30 minutes after you leave" : "go away when you close this tab"}.`}
           </span>
         </div>
         <ExampleChart />

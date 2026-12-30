@@ -149,7 +149,7 @@ export interface PlanStore {
 const PLACE_NOTES = {
   kept: `It's on this device. ${HAS_ACCOUNTS ? "Sign in to put it in your account" : "Download it to keep a copy"}`,
   app: `It's erased 30 minutes after you leave. ${HAS_ACCOUNTS ? "Sign in or download" : "Download"} it to keep it`,
-  tab: `It goes when you close this tab. ${HAS_ACCOUNTS ? "Sign in or download" : "Download"} it to keep it`,
+  tab: `It goes away when you close this tab. ${HAS_ACCOUNTS ? "Sign in or download" : "Download"} it to keep it`,
 } as const;
 
 const VISIT_ID = "visit";
