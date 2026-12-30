@@ -1,16 +1,19 @@
 import { useMemo, useState } from "react";
 import {
-  applyChanges, estateOf, HEIR_TAX_RATE, isAlone, RULES_2027, successOf, taxOwedAtEnd, WASHINGTON_ESTATE, type SimulationResult,
+  applyChanges, bestTrial, estateOf, HEIR_TAX_RATE, isAlone, RULES_2027, runProjection, snapshotsToday, successOf, taxOwedAtEnd, tryConversions,
+  WASHINGTON_ESTATE, withMoves, WORTH_IT, type Estate, type SimulationResult,
 } from "../../engine";
 import { useSimulations } from "../../engine/useSimulationWorker";
 import type { PlanChanges, PlanData, PlanSettings, YearlySnapshot } from "../../types";
-import { formatCompactCurrency, formatFullCurrency, roundCurrency } from "../../ui/charts";
+import { formatCompactCurrency, formatFullCurrency, formatPercent, roundCurrency, TimeChart } from "../../ui/charts";
 import { Button, Facts, Lines, Mark, NumberInput, Page, Section, SettingRow, Sources } from "../../ui/components";
 import { SourceList } from "../explain/SourceList";
 import { outOf100 } from "../home/phrases";
+import type { PageId } from "../pages";
 import { ACCOUNT_LABELS } from "../plan/labels";
+import { planEvents } from "../planEvents";
 import { OwedNote } from "../taxes/AfterTaxNote";
-import { estateParts } from "./parts";
+import { estateParts, heirSplitParts } from "./parts";
 
 export interface EstateViewProps {
   plan: PlanData;
@@ -20,9 +23,22 @@ export interface EstateViewProps {
   onSettings: (next: PlanSettings) => void;
   onPlan: (next: PlanData) => void;
   onVersion: (changes: PlanChanges) => void;
+  onGo?: (page: PageId) => void;
+  onSelectYear?: (year: number) => void;
 }
 
 const DEFAULT_SHARE = 0.75;
+
+const EMPTY_ESTATE: Estate = {
+  deferred: 0, taxFree: 0, taxable: 0, things: 0, debts: 0, total: 0,
+  heirTax: 0, heirRate: HEIR_TAX_RATE, federalTax: 0, federalLimit: 0,
+  stateTax: 0, stateLimit: null, worth: 0,
+};
+
+const lastEstateOf = (plan: PlanData): Estate => {
+  const last = snapshotsToday(runProjection(plan), plan.settings).at(-1);
+  return last ? estateOf(plan, last) : EMPTY_ESTATE;
+};
 
 const SOURCES = [
   ...RULES_2027.sources.slice(0, 1),
@@ -33,18 +49,40 @@ const SOURCES = [
   WASHINGTON_ESTATE.source,
 ];
 
-export function EstateView({ plan, snapshots, simulation, onSettings, onPlan, onVersion }: EstateViewProps) {
+export function EstateView({ plan, snapshots, simulation, onSettings, onPlan, onVersion, onGo, onSelectYear }: EstateViewProps) {
   const { settings } = plan;
-  const last = snapshots[snapshots.length - 1];
-  const estate = useMemo(() => estateOf(plan, last), [plan, last]);
+  const estates = useMemo(() => snapshots.map((year) => estateOf(plan, year)), [plan, snapshots]);
+  const estate = useMemo(() => estates.at(-1) ?? EMPTY_ESTATE, [estates]);
   const owed = useMemo(() => taxOwedAtEnd(plan), [plan]);
   const parts = estateParts(estate);
+  const splitParts = heirSplitParts(estate);
+  const estateTax = estate.federalTax + estate.stateTax;
+  const heirRateText = formatPercent(estate.heirRate, Number.isInteger(estate.heirRate * 100) ? 0 : 1);
   const stateUnknown = settings.estate?.state === undefined;
   // One Social Security amount stands for both people, so what is left after a death is a guess.
   const oneBenefit = settings.socialSecurityAmount !== undefined && settings.socialSecurityAmount > 0 && !plan.income.some((item) => item.incomeType === "socialSecurity");
   const partsTotal = parts.reduce((sum, part) => sum + part.value, 0);
   const couple = settings.partnerAge !== undefined || settings.filingStatus === "marriedFilingJointly";
   const lowQuarter = simulation.years.at(-1)?.p25;
+
+  const events = useMemo(() => planEvents(plan), [plan]);
+  const showYears = snapshots.length > 0 && estates.some((item) => item.total > 500);
+  const showSplit = estate.total > 500 && (estate.heirTax >= 1 || estateTax >= 1);
+  const conversion = useMemo(() => {
+    if (!(estate.total > 500 && onGo)) return null;
+    if (settings.conversion) {
+      const baselineEstate = lastEstateOf(withMoves(plan, { conversion: undefined }));
+      return { active: true as const, gain: estate.worth - baselineEstate.worth };
+    }
+    if (estate.heirTax <= 500) return null;
+    const trials = tryConversions(plan).flatMap((span) => span.trials.map((trial) => ({ ...trial, fromAge: span.fromAge, toAge: span.toAge })));
+    const best = bestTrial(trials);
+    if (!best || best.gain < WORTH_IT || best.inheritedGain < WORTH_IT) return null;
+    const chosen = { amount: best.amount, fromAge: best.fromAge, toAge: best.toAge };
+    const gain = lastEstateOf(withMoves(plan, { conversion: chosen })).worth - estate.worth;
+    if (gain < WORTH_IT) return null;
+    return { active: false as const, gain, ...chosen };
+  }, [estate, onGo, plan, settings.conversion]);
 
   // Living on without a partner
   const from = Math.min(settings.maxAge, Math.max(settings.currentAge, settings.retirementAge ?? 65, 70));
@@ -74,9 +112,11 @@ export function EstateView({ plan, snapshots, simulation, onSettings, onPlan, on
   return (
     <Page
       advice
-      title={estate.total > 500
-        ? <>About <Mark>{formatCompactCurrency(estate.total)}</Mark> is left at {settings.maxAge}</>
-        : <>Nothing is left at {settings.maxAge} with average returns</>}
+      title={estate.total > 500 && estate.worth > 500 && estate.total - estate.worth > 500
+        ? <>Heirs keep about <Mark>{formatCompactCurrency(estate.worth)}</Mark> of {formatCompactCurrency(estate.total)} at {settings.maxAge}</>
+        : estate.total > 500
+          ? <>About <Mark>{formatCompactCurrency(estate.total)}</Mark> is left at {settings.maxAge}</>
+          : <>Nothing is left at {settings.maxAge} with average returns</>}
       lead={(
         <>
           {estate.total > 500 && `After the taxes below${stateUnknown ? ", but before any state estate tax," : ""} it is worth about ${roundCurrency(estate.worth)} to the people who inherit. `}
@@ -93,24 +133,88 @@ export function EstateView({ plan, snapshots, simulation, onSettings, onPlan, on
         </section>
       )}
     >
-      {partsTotal > 0 && (
-        <div>
-          <div className="pmw-parts" role="img" aria-label={parts.map((part) => `${part.label} ${formatCompactCurrency(part.value)}`).join(", ")}>
-            {parts.map((part) => <span key={part.id} style={{ flexGrow: part.value, background: part.color }} />)}
+      {showSplit && (
+        <Section title="What heirs keep vs. what tax takes">
+          {splitParts.length > 0 && (
+            <>
+              <div className="pmw-parts" role="img" aria-label={splitParts.map((part) => `${part.label} ${formatCompactCurrency(part.value)}`).join(", ")}>
+                {splitParts.map((part) => <span key={part.id} style={{ flexGrow: part.value, background: part.color }} />)}
+              </div>
+              <div className="pmw-legend" aria-hidden="true">
+                {splitParts.map((part) => (
+                  <span key={part.id}><i style={{ background: part.color }} />{part.label} {formatCompactCurrency(part.value)}</span>
+                ))}
+              </div>
+            </>
+          )}
+          <table className="pmw-data pmw-sums">
+            <caption className="pmw-small">At {settings.maxAge}, in today's dollars</caption>
+            <tbody>
+              <tr>
+                <th scope="row">Assets left at {settings.maxAge}{estate.debts > 500 && <> after {formatCompactCurrency(estate.debts)} debts</>}</th>
+                <td className="num">{formatFullCurrency(estate.total)}</td>
+              </tr>
+              {estate.heirTax >= 1 && (
+                <tr>
+                  <th scope="row">Heirs' income tax on 401(k) and IRA ({heirRateText})</th>
+                  <td className="num">−{formatFullCurrency(estate.heirTax)}</td>
+                </tr>
+              )}
+              {estateTax >= 1 && (
+                <tr>
+                  <th scope="row">Federal & state estate tax</th>
+                  <td className="num">−{formatFullCurrency(estateTax)}</td>
+                </tr>
+              )}
+              <tr className="selected">
+                <th scope="row">Net to heirs</th>
+                <td className="num">{formatFullCurrency(estate.worth)}</td>
+              </tr>
+            </tbody>
+          </table>
+        </Section>
+      )}
+
+      {conversion && onGo && (conversion.active
+        ? (
+          <div className="pmw-callout">
+            <div>
+              {conversion.gain >= 500
+                ? <p><strong>Roth conversions are reducing the tax heirs owe.</strong> Compared with no conversions, heirs keep about <strong>{roundCurrency(conversion.gain)}</strong> more after tax.</p>
+                : <p><strong>Roth conversions are active in this plan.</strong> They move money from the 401(k) and IRA to a Roth, so less of what is left is taxed when heirs take it out.</p>}
+            </div>
+            <Button onClick={() => onGo("roth")}>Adjust Roth conversions</Button>
           </div>
-          <ul className="pmw-parts-list">
-            {parts.map((part) => (
-              <li key={part.id}>
-                <i style={{ background: part.color }} />
-                <span className="pmw-line-text"><span className="pmw-line-title">{part.label}</span><span className="pmw-line-meta">{part.note}</span></span>
-                <b>{formatCompactCurrency(part.value)}</b>
-              </li>
-            ))}
-            {estate.debts > 500 && (
-              <li><i /><span className="pmw-line-text"><span className="pmw-line-title">Less debts</span></span><b>−{formatCompactCurrency(estate.debts)}</b></li>
-            )}
-          </ul>
-        </div>
+        )
+        : (
+          <div className="pmw-callout">
+            <div>
+              <p>Converting <strong>{formatFullCurrency(conversion.amount)} a year</strong> from {conversion.fromAge} to {conversion.toAge} could leave heirs about <strong>{roundCurrency(conversion.gain)}</strong> more after paying the conversion tax now.</p>
+            </div>
+            <Button onClick={() => onGo("roth")}>Try Roth conversions</Button>
+          </div>
+        ))}
+
+      {partsTotal > 0 && (
+        <Section title="What it is made of">
+          <div>
+            <div className="pmw-parts" role="img" aria-label={parts.map((part) => `${part.label} ${formatCompactCurrency(part.value)}`).join(", ")}>
+              {parts.map((part) => <span key={part.id} style={{ flexGrow: part.value, background: part.color }} />)}
+            </div>
+            <ul className="pmw-parts-list">
+              {parts.map((part) => (
+                <li key={part.id}>
+                  <i style={{ background: part.color }} />
+                  <span className="pmw-line-text"><span className="pmw-line-title">{part.label}</span><span className="pmw-line-meta">{part.note}</span></span>
+                  <b>{formatCompactCurrency(part.value)}</b>
+                </li>
+              ))}
+              {estate.debts > 500 && (
+                <li><i /><span className="pmw-line-text"><span className="pmw-line-title">Less debts</span></span><b>−{formatCompactCurrency(estate.debts)}</b></li>
+              )}
+            </ul>
+          </div>
+        </Section>
       )}
 
       <Facts items={[
@@ -124,7 +228,7 @@ export function EstateView({ plan, snapshots, simulation, onSettings, onPlan, on
             label: "Washington estate tax", value: formatCompactCurrency(estate.stateTax),
             note: `Starts above ${formatCompactCurrency(estate.stateLimit)} by then`,
           },
-        { label: "Income tax for heirs", value: formatCompactCurrency(estate.heirTax), note: `${Math.round(estate.heirRate * 100)}% on the 401(k) and IRA` },
+        { label: "Income tax for heirs", value: formatCompactCurrency(estate.heirTax), note: `${heirRateText} on the 401(k) and IRA` },
         { label: "You can give each year", value: formatFullCurrency(RULES_2027.estate.yearlyGift), note: `to each person${couple ? ", from each of you" : ""}` },
       ]} />
 
@@ -143,6 +247,22 @@ export function EstateView({ plan, snapshots, simulation, onSettings, onPlan, on
       {settings.abroad && <p>You plan to live abroad. Another country may tax what you leave too, and that isn't counted.</p>}
 
       {estate.total > 500 && <p className="pmw-small"><OwedNote owed={owed} age={settings.maxAge} /> Heirs usually owe nothing on that growth.</p>}
+
+      {showYears && (
+        <Section title="What heirs keep over the years">
+          <TimeChart
+            label={`Net worth and what heirs keep each year to ${settings.maxAge}`}
+            points={snapshots}
+            events={events}
+            height={300}
+            onSelect={onSelectYear ? (index) => { const year = snapshots[index]?.year; if (year !== undefined) onSelectYear(year); } : undefined}
+            lines={[
+              { id: "total", label: "Net worth", color: "var(--series-cobalt)", dash: "6 4", values: estates.map((item) => item.total) },
+              { id: "worth", label: "After tax to heirs", color: "var(--series-forest)", values: estates.map((item) => item.worth) },
+            ]}
+          />
+        </Section>
+      )}
 
       <Section title="Who gets what" meta={unnamed === 0 ? "Everything has a name" : `${unnamed} without a name`}>
         <div>

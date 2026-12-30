@@ -32,6 +32,7 @@ Anything that needs an account, a server or the internet goes behind `HAS_ACCOUN
 5. **Pure engine:** `src/engine/` is zero-DOM, zero-React TypeScript. Engine functions never mutate their input plan. The simulations run off the main thread through the Web Worker.
 6. **No third-party charting:** all charts are zero-dependency SVG components in `src/ui/charts/`.
 7. **Change shared types with care:** `src/types/index.ts` is the contract between engine, state, and UI, and saved plans and `.json` files follow it.
+8. **One design system:** all UI changes, redesigns, and mockup boards follow `docs/02-design-system.md`—using the Notebook/Chalk color palette in `src/ui/tokens.css`, self-hosted `Fraunces` and `Instrument Sans` fonts in `public/fonts/`, existing primitives and SVG icons in `src/ui/components/` (`Icon.tsx`), and the quiet hairline-ledger ethos.
 
 ## Repo map
 

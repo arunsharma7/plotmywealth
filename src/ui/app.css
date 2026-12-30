@@ -763,7 +763,7 @@ button.pmw-line:hover .pmw-line-title { text-decoration: underline; text-underli
 .pmw-life-dot { fill: var(--ink); }
 .pmw-life-text { fill: var(--ink); font-size: 12.5px; font-weight: 600; }
 
-.pmw-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 0.8125rem; color: var(--details); }
+.pmw-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 0.8125rem; color: var(--details); font-variant-numeric: tabular-nums; }
 .pmw-legend span { display: inline-flex; align-items: center; gap: 7px; }
 .pmw-legend i { display: block; width: 12px; height: 12px; border-radius: 3px; }
 .pmw-legend i[data-kind="line"] { width: 18px; height: 3px; border-radius: 2px; }
