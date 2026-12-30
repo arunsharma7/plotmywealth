@@ -127,43 +127,67 @@ const planProps = (overrides: Record<string, unknown> = {}) => ({
 
 describe("the welcome page on a phone", () => {
   const mobile = cssBlock(frame, "@media (max-width: 680px)");
+  const compact = cssBlock(frame, "@media (max-width: 680px) and (max-height: 760px)");
+  const short = cssBlock(frame, "@media (max-width: 680px) and (max-height: 592px)");
 
-  it("keeps every text size at 12px or more", () => {
-    const sizes = fontSizePx(mobile);
-    expect(sizes.length).toBeGreaterThan(0);
+  it("keeps every text size at 12px or more in both phone layouts", () => {
+    const sizes = [...fontSizePx(mobile), ...fontSizePx(compact)];
+    expect(fontSizePx(mobile).length).toBeGreaterThan(0);
+    expect(fontSizePx(compact).length).toBeGreaterThan(0);
     for (const size of sizes) expect(size).toBeGreaterThanOrEqual(12);
-    expect(mobile).toContain(".pmw-entry:has(.pmw-welcome) > .pmw-advice { padding-top: 8px; font-size: 0.75rem; line-height: 1.35; }");
+    expect(mobile).toContain(".pmw-entry:has(.pmw-welcome) > .pmw-advice { padding-top: 12px; font-size: 0.78125rem; line-height: 1.4; }");
+    expect(compact).toContain(".pmw-entry:has(.pmw-welcome) > .pmw-advice { padding-top: 8px; font-size: 0.75rem; line-height: 1.35; }");
   });
 
-  it("compacts the welcome page so it fits without scrolling", () => {
-    expect(mobile).toContain(".pmw-entry:has(.pmw-welcome) { padding: calc(8px + var(--safe-top)) calc(18px + var(--safe-right)) max(10px, var(--safe-bottom)) calc(18px + var(--safe-left)); }");
-    expect(mobile).toContain(".pmw-entry:has(.pmw-welcome) .pmw-entry-top { min-height: 36px; }");
-    expect(mobile).toContain(".pmw-welcome { gap: 14px; margin: 6px auto 8px; flex: 1 1 auto; min-height: 0; }");
-    expect(mobile).toContain(".pmw-welcome-words { gap: 10px; }");
-    expect(mobile).toContain(".pmw-welcome h1 { font-size: clamp(1.75rem, 8.2vw, 2.35rem); line-height: 1.1; }");
-    expect(mobile).toContain(".pmw-welcome p { font-size: 0.9375rem; line-height: 1.4; }");
-    expect(mobile).toContain(".pmw-welcome .pmw-btn { min-height: 44px; }");
-    expect(mobile).toContain(".pmw-welcome .pmw-example { flex: 1 1 auto; min-height: 0; }");
-    expect(mobile).toContain(".pmw-welcome .pmw-example-plot { flex: 1 1 68px; min-height: 64px; max-height: 145px; }");
-    expect(mobile).toContain(".pmw-welcome .pmw-example-ages { padding-top: 6px; font-size: 0.875rem; }");
-    expect(mobile).toContain(".pmw-welcome .pmw-example figcaption { margin-top: 6px; font-size: 0.8125rem; line-height: 1.35; }");
+  it("keeps the full, generous welcome layout as the default on a phone", () => {
+    expect(mobile).toContain(".pmw-entry:has(.pmw-welcome) { padding: calc(14px + var(--safe-top)) calc(20px + var(--safe-right)) max(18px, calc(12px + var(--safe-bottom))) calc(20px + var(--safe-left)); }");
+    expect(mobile).toContain(".pmw-welcome { flex: 1 1 auto; min-height: 0; justify-content: space-evenly; gap: 22px; margin: 12px auto 16px; }");
+    expect(mobile).toContain(".pmw-welcome-words { gap: 16px; }");
+    expect(mobile).toContain(".pmw-welcome h1 { font-size: clamp(1.75rem, 8.4vw, 2.625rem); line-height: 1.12; }");
+    expect(mobile).toContain(".pmw-welcome p { font-size: 1rem; line-height: 1.48; }");
+    expect(mobile).toContain(".pmw-welcome .pmw-btn { min-height: 48px; }");
+    expect(mobile).toContain(".pmw-welcome .pmw-example { flex: 1 1 auto; min-height: 0; justify-content: center; }");
+    expect(mobile).toContain(".pmw-welcome .pmw-example-plot { flex: 1 1 140px; min-height: 88px; max-height: 260px; }");
+    expect(mobile).toContain(".pmw-welcome .pmw-example-ages { padding-top: 8px; font-size: 0.9375rem; }");
+    expect(mobile).toContain(".pmw-welcome .pmw-example figcaption { margin-top: 10px; font-size: 0.8125rem; line-height: 1.42; }");
+  });
+
+  it("compacts on a phone browser with toolbars so it fits without scrolling", () => {
+    expect(compact).toContain(".pmw-entry:has(.pmw-welcome) { padding: calc(8px + var(--safe-top)) calc(18px + var(--safe-right)) max(10px, var(--safe-bottom)) calc(18px + var(--safe-left)); }");
+    expect(compact).toContain(".pmw-entry:has(.pmw-welcome) .pmw-entry-top { min-height: 36px; }");
+    expect(compact).toContain(".pmw-welcome { gap: 14px; margin: 6px auto 8px; justify-content: space-between; }");
+    expect(compact).toContain(".pmw-welcome-words { gap: 10px; }");
+    expect(compact).toContain(".pmw-welcome h1 { font-size: clamp(1.75rem, 8.2vw, 2.35rem); line-height: 1.1; }");
+    expect(compact).toContain(".pmw-welcome p { font-size: 0.9375rem; line-height: 1.4; }");
+    expect(compact).toContain(".pmw-welcome .pmw-btn { min-height: 44px; }");
+    expect(compact).toContain(".pmw-welcome .pmw-example { flex: 1 1 auto; min-height: 0; }");
+    expect(compact).toContain(".pmw-welcome .pmw-example-plot { flex: 1 1 68px; min-height: 64px; max-height: 148px; }");
+    expect(compact).toContain(".pmw-welcome .pmw-example-ages { padding-top: 6px; font-size: 0.875rem; }");
+    expect(compact).toContain(".pmw-welcome .pmw-example figcaption { margin-top: 6px; font-size: 0.8125rem; line-height: 1.35; }");
   });
 
   it("scrolls as a whole on a very short screen instead of overlapping the note", () => {
-    const short = cssBlock(frame, "@media (max-width: 680px) and (max-height: 592px)");
     expect(short).toContain(".pmw-entry:has(.pmw-welcome) .pmw-welcome { flex: 1 0 auto; }");
-    // Above that height the chart still shrinks to fit a phone browser's toolbars.
-    expect(mobile).toContain(".pmw-welcome { gap: 14px; margin: 6px auto 8px; flex: 1 1 auto; min-height: 0; }");
   });
 
-  it("keeps the small loan-line fields at 16px so a phone does not zoom into them", () => {
-    expect(mobile).toContain(".pmw-sentences .pmw-small .pmw-blank-input { font-size: 1rem; }");
+  it("keeps the loan-line and sub-ledger fields at 16px so a phone does not zoom into them", () => {
+    expect(mobile).toContain(".pmw-sentence-sub .pmw-blank-input { font-size: 1rem; }");
+    expect(mobile).toContain(".pmw-sub-value .pmw-blank-input { font-size: 1rem; }");
+    expect(mobile).toContain(".pmw-sub-ledger { margin-top: 10px; padding-left: 12px;");
+    expect(mobile).toContain(".pmw-sub-row { padding: 7px 0;");
+    expect(mobile).toContain(".pmw-sub-value { font-size: 1rem; max-width: 100%; }");
+    expect(mobile).toContain(".pmw-sentence-action .pmw-link { min-height: 44px; }");
   });
 
-  it("still leaves the safe areas on the entry frame and doesn't touch the start page rules", () => {
+  it("still leaves the safe areas on the entry frame and doesn't touch the start layout", () => {
     const entry = cssBlock(frame, ".pmw-entry {");
-    for (const edge of ["top", "right", "bottom", "left"]) expect(entry).toContain(`var(--safe-${edge})`);
-    expect(mobile).not.toContain(".pmw-start");
+    for (const edge of ["top", "right", "bottom", "left"]) {
+      expect(entry).toContain(`var(--safe-${edge})`);
+      expect(mobile).toContain(`var(--safe-${edge})`);
+      expect(compact).toContain(`var(--safe-${edge})`);
+    }
+    expect(mobile).not.toContain(".pmw-start {");
+    expect(frame).not.toContain("pmw-start-footer");
   });
 });
 

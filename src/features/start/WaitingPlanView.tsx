@@ -48,8 +48,8 @@ export function WaitingPlanView({ item, signedIn, onAdd, onOpen, onErase, onLate
         <Page
           title={signedIn ? `Add "${name}" to your account?` : `"${name}" is saved on this device`}
           lead={signedIn
-            ? `It's only on this device${item.endsWithVisit ? ", and it goes when you close the app or this tab" : ""}. Your other plans stay as they are.`
-            : "Plans without an account now end when you close the app. This one is from before, so it stays until you choose what to do with it."}
+            ? `It's only on this device${item.endsWithVisit ? ", and it goes away when you close the app or this tab" : ""}. Your other plans stay as they are.`
+            : "Plans without an account now go away when you close the app. This one is from before, so it stays until you choose what to do with it."}
         >
           <div className="pmw-form-stack">
             {onAdd && <Button block variant="primary" onClick={onAdd}>{signedIn ? "Add it to my account" : "Sign in and save it"}</Button>}
