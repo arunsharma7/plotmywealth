@@ -2,6 +2,7 @@ import type { AccountType, DefinedContributionAccount, PlanData, PlanGuess } fro
 import { estimateSocialSecurity } from "./socialSecurity";
 
 export type SavingsKind = "401k" | "roth" | "brokerage" | "cash";
+export type HousingKind = "rent" | "mortgage" | "owned";
 
 /** How savings are split by account kind. Missing kinds count as zero. */
 export type SavingsBuckets = Partial<Record<SavingsKind, number>>;
@@ -18,6 +19,14 @@ export interface FirstAnswers {
   /** Optional account split. When set, it takes the place of the single savings total. */
   buckets?: SavingsBuckets;
   retirementAge: number;
+  /** Missing means renting, matching the original five sentences. */
+  housing?: HousingKind;
+  /** Home value today, in dollars. */
+  homeValue?: number;
+  /** Remaining home loan balance, in dollars. */
+  mortgageBalance?: number;
+  /** Monthly principal and interest payment, in dollars. */
+  mortgagePayment?: number;
 }
 
 /** The order accounts are built in when the person breaks savings down by kind. */
@@ -110,6 +119,51 @@ export function planFromAnswers(answers: FirstAnswers, year: number, name = "My 
     "spending",
     ...(fewerGuesses ? [] : ["accounts" as const]),
   ];
+
+  const housing = answers.housing ?? "rent";
+  const amount = (value: number | undefined): number => {
+    const number = value ?? 0;
+    return Number.isFinite(number) ? Math.max(0, number) : 0;
+  };
+  const homeVal = amount(answers.homeValue);
+  const loanBal = amount(answers.mortgageBalance);
+  const loanPay = amount(answers.mortgagePayment);
+  const hasMortgagePayment = housing === "mortgage" && loanBal > 0 && loanPay > 0;
+  const livingMonthly = hasMortgagePayment ? Math.max(0, answers.monthlySpending - loanPay) : answers.monthlySpending;
+  const retirementSpending = housing === "mortgage"
+    ? Math.max(0, answers.monthlySpending - (loanBal > 0 ? loanPay : 0)) * 12
+    : answers.monthlySpending * 12;
+
+  const realAssets: PlanData["realAssets"] = [];
+  const liabilities: PlanData["liabilities"] = [];
+  if (housing === "mortgage" || housing === "owned") {
+    if (homeVal > 0) {
+      realAssets.push({
+        id: "home",
+        assetType: "house",
+        name: "Home",
+        purchaseYear: year,
+        purchasePrice: homeVal,
+        currentValue: homeVal,
+        growthRate: 0.03,
+        saleCostPercent: 6,
+      });
+    }
+  }
+  if (housing === "mortgage" && loanBal > 0) {
+    liabilities.push({
+      id: "mortgage",
+      name: "Home loan",
+      liabilityType: "mortgage",
+      currentBalance: loanBal,
+      interestRate: 0.06,
+      monthlyPayment: loanPay,
+      ...(homeVal > 0 ? { linkedAssetId: "home" } : {}),
+      isPaidOff: false,
+      interestIsTaxDeductible: true,
+    });
+  }
+
   return {
     settings: {
       name,
@@ -124,7 +178,7 @@ export function planFromAnswers(answers: FirstAnswers, year: number, name = "My 
       stockAllocation: 0.6,
       bondAllocation: 0.4,
       withdrawalStrategy: "fixedPercent",
-      retirementSpending: answers.monthlySpending * 12,
+      retirementSpending,
       monteCarloRuns: 1000,
       filingStatus: partnerAge === undefined ? "single" : "marriedFilingJointly",
       surplus: "brokerage",
@@ -134,10 +188,10 @@ export function planFromAnswers(answers: FirstAnswers, year: number, name = "My 
     income,
     expenses: [{
       ...{ currencyMode: "todaysCurrency" as const, changeMode: "none" as const },
-      id: "living", name: "Everyday living", category: "other", amount: answers.monthlySpending * 12, startYear: year, isEssential: true,
+      id: "living", name: "Everyday living", category: "other", amount: livingMonthly * 12, startYear: year, isEssential: true,
     }],
-    liabilities: [],
-    realAssets: [],
+    liabilities,
+    realAssets,
     cashFlowPriorities: [],
   };
 }

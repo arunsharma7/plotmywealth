@@ -724,6 +724,27 @@ button.pmw-line:hover .pmw-line-title { text-decoration: underline; text-underli
   .pmw-welcome .pmw-actions { flex-direction: column; }
   .pmw-sentences p { padding: 9px 0; font-size: 1.3125rem; line-height: 1.75; }
   .pmw-entry-form .pmw-answer { font-size: 1.8125rem; }
+
+  /* The welcome page fits a phone's browser without scrolling, and lets the example chart grow on a taller home-screen window. */
+  .pmw-entry:has(.pmw-welcome) { padding: calc(8px + var(--safe-top)) calc(18px + var(--safe-right)) max(10px, var(--safe-bottom)) calc(18px + var(--safe-left)); }
+  .pmw-entry:has(.pmw-welcome) .pmw-entry-top { min-height: 36px; }
+  .pmw-welcome { gap: 14px; margin: 6px auto 8px; flex: 1 1 auto; min-height: 0; }
+  .pmw-welcome-words { gap: 10px; }
+  .pmw-welcome h1 { font-size: clamp(1.75rem, 8.2vw, 2.35rem); line-height: 1.1; }
+  .pmw-welcome p { font-size: 0.9375rem; line-height: 1.4; }
+  .pmw-welcome .pmw-btn { min-height: 44px; }
+  .pmw-welcome .pmw-example { flex: 1 1 auto; min-height: 0; }
+  .pmw-welcome .pmw-example-plot { flex: 1 1 68px; min-height: 64px; max-height: 145px; }
+  .pmw-welcome .pmw-example-ages { padding-top: 6px; font-size: 0.875rem; }
+  .pmw-welcome .pmw-example figcaption { margin-top: 6px; font-size: 0.8125rem; line-height: 1.35; }
+  .pmw-entry:has(.pmw-welcome) > .pmw-advice { padding-top: 8px; font-size: 0.75rem; line-height: 1.35; }
+  /* The quiet loan line is small text, but its fields stay at 16px so a phone does not zoom into them. */
+  .pmw-sentences .pmw-small .pmw-blank-input { font-size: 1rem; }
+}
+
+/* On a very short screen the welcome page scrolls as a whole instead of squeezing the chart under the words and over the note. */
+@media (max-width: 680px) and (max-height: 592px) {
+  .pmw-entry:has(.pmw-welcome) .pmw-welcome { flex: 1 0 auto; }
 }
 
 /* ─── Charts ─── */
