@@ -533,6 +533,8 @@ function WorkbenchApp() {
             onSettings={setSettings}
             onPlan={(next) => store.updatePlan(() => next)}
             onVersion={keepChanges}
+            onGo={go}
+            onSelectYear={openYear}
           />
         )}
         {page === "reports" && <ReportsView plan={plan} snapshots={snapshots} simulation={simulation} onExportJson={store.exportPlanJson} />}
