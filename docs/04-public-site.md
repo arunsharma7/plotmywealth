@@ -1,6 +1,6 @@
 # Public site without accounts
 
-`npm run build:public` writes the app as static files to `dist-public`. People enter their own numbers, and nothing is saved anywhere but in their browser tab. There are no accounts, and PocketBase isn't in the files.
+Plot My Wealth ships **two apps from one codebase**: the self-hosted Docker container (see [Self-hosting](03-self-hosting-unraid.md)) and this static public playground. `npm run build:public` writes the app as static files to `dist-public`. People enter their own numbers, and nothing is saved anywhere but in their browser tab (or up to 30 minutes when added to a phone's home screen). There are no accounts, and PocketBase isn't in the files.
 
 ## What differs from the container
 
@@ -9,7 +9,8 @@
 | Accounts and saved plans | Yes, in PocketBase | None. A plan ends with the visit and can be downloaded as a file |
 | Server | PocketBase | Any host for static files |
 | Service worker | Yes | No |
-| Sending data | To its own server when signed in | Blocked by the page's Content Security Policy (`connect-src 'none'`) |
+| Overseas FX rate lookup | Optional today-only ECB lookup (`src/lib/fxRates.ts`) | Omitted; rates are entered manually |
+| Sending data | To its own server when signed in (or currency code only for FX lookup) | Blocked by the page's Content Security Policy (`connect-src 'none'`) |
 
 How long a plan lasts without an account is the same in both. See [Architecture](01-architecture.md#plans-without-an-account).
 

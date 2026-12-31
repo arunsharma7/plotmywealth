@@ -4,20 +4,23 @@
 
 See how long your money lasts, from five short sentences about you. Plot My Wealth tests your plan against 5,000 future scenarios built from real markets since 1900 and tells you in how many of them the money lasts, and what would help most.
 
-**[Try it at plotmywealth.com](https://plotmywealth.com)** with your own numbers. There is no account, and your numbers never leave your browser: they are gone when you close the tab.
+**[Try it at plotmywealth.com](https://plotmywealth.com)** with your own numbers. There is no account, and your numbers never leave your browser: they go away when you close the tab.
 
 ![The answer for an example couple: their money lasts to 95 in about 9 of 10 scenarios, with a chart of their savings by age](docs/images/home.png)
 
 > For education only. The results are simplified estimates, not financial, tax or investment advice.
 
-## Two ways to use it
+## Two apps, one codebase
 
-| | [plotmywealth.com](https://plotmywealth.com) | Your own copy |
+Every change builds two versions from the same source code:
+
+| | [plotmywealth.com](https://plotmywealth.com) (public playground) | Your own Docker copy (self-hosted) |
 | --- | --- | --- |
-| **Set up** | Nothing. Open it and type | One container on your own server |
+| **Set up** | Nothing. Open it and type | One container on any Docker host (Linux, macOS, Windows, NAS, Raspberry Pi, Unraid) |
 | **Account** | None | Optional, on your server only |
-| **Where your numbers are** | Only in your browser tab. The page tells the browser to block sending data anywhere | In the browser tab, or in the database on your server once you sign in and save |
-| **When they go** | When you close the tab | When you delete them. Without signing in, when you close the tab |
+| **Where your numbers are** | Only in your browser tab. The page blocks sending data anywhere (`connect-src 'none'`) | In the browser tab, or in PocketBase on your `/data` volume once you sign in and save |
+| **When they go away** | When you close the tab | When you delete them. Without signing in, when you close the tab |
+| **Exchange-rate lookup** | Enter rates manually (no network calls) | Optional today-only ECB rate lookup when adding an overseas asset |
 
 On both you can download a plan as a file and open it again later. If you add the site to a phone's home screen, the plan stays on the phone for up to 30 minutes after you leave, so a phone call doesn't wipe it. Your choice of theme stays in the browser. Some browsers can bring back a tab you just closed, so on a shared computer use **Erase now** in the settings.
 
@@ -60,16 +63,17 @@ Sam earns $90,000 a year, spends $4,500 a month, has saved $260,000 and hopes to
 
 ## What you can do with it
 
-- **Get an answer first**, then check the guesses behind it and make them yours
-- **Fill in the plan:** accounts, income, spending, property and debts
-- **Follow the money** year by year, with US federal and payroll tax by the 2027 rules
-- **Test it** against thousands of future scenarios and every start in real market history
-- **Try changes** with sliders and switches, and compare versions side by side
-- **Use it anywhere:** on a phone or a computer, with light and dark themes
+- **Get an answer first:** five short sentences with housing (rent, home loan with payoff estimate, or paid-off home), two-box or four-account savings, and a live preview of scenarios before you open the full workbench
+- **Fill in the full plan:** accounts, income, spending, property and debts, saving rules, assumptions, partner retirement age, named life milestones with an interactive timeline, life abroad / living alone, overseas assets, and future asset purchases
+- **Follow the money** year by year, with US federal and payroll tax by the 2027 rules, Roth conversions, ACA health credits, Medicare IRMAA, and withdrawal order/mix
+- **See what heirs keep:** estate breakdown showing taxes vs. what heirs keep, tax reconciliation, net-worth vs. after-tax-to-heirs chart across ages, and a Roth conversion comparison
+- **Test it** against 5,000 future scenarios built from real markets since 1900, and every start in real market history
+- **Try changes** with sliders and switches, compare versions side by side, and print clean reports
+- **Use it anywhere:** on a phone or a computer, addable to a home screen (PWA), with light and dark Notebook and Chalk themes
 
 ## Run your own copy
 
-One container holds the app, the login system and the database:
+One container holds the app, the login system and the database. It runs on any Docker host (`amd64` and `arm64`, including Linux servers, NAS devices, Raspberry Pi, Apple silicon, and Unraid):
 
 ```bash
 docker run -d \
@@ -82,7 +86,7 @@ docker run -d \
 
 Open `http://localhost:8095`, answer five short questions, and save the plan with an account when you like it.
 
-**[Step-by-step guide](docs/03-self-hosting-unraid.md)** for Unraid, Docker Compose, the admin login, updates, backups and reverse proxies.
+**[Step-by-step self-hosting guide](docs/03-self-hosting-unraid.md)** for Docker Compose, `docker run`, Unraid, the admin login, updates, backups and reverse proxies.
 
 ## Develop
 
@@ -99,7 +103,7 @@ The dev server sends `/api` requests to `http://127.0.0.1:8095`. To use another 
 | Command | What it does |
 | --- | --- |
 | `npm run dev` | Development server |
-| `bash scripts/check.sh` | Type check, unit tests, lint and production build |
+| `bash scripts/check.sh` | Type check, unit tests, lint, production build, and public static build privacy/CSP checks |
 | `docker build -t plotmywealth:test .` | Builds the image |
 | `npm run build:public` | Static files for a public site without accounts, in `dist-public`. See [Public site](docs/04-public-site.md) |
 | `bash scripts/smoke-test.sh plotmywealth:test` | Tests the image: fresh start, sign-up, save, privacy, container replacement |
