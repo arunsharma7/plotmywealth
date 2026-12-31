@@ -1,17 +1,50 @@
-# Self-hosting on Unraid and Docker
+# Self-hosting with Docker (and Unraid)
 
-Plot My Wealth is **one container on one port**. It holds the web app, the API and the database (PocketBase), so there is nothing else to install.
+Plot My Wealth is **one container on one port**. It holds the web app, the API and the database (PocketBase), so there is nothing else to install. The image runs on `amd64` and `arm64`, including Linux servers, NAS devices, Raspberry Pi (64-bit), Apple silicon, and Unraid.
 
 | Address | What it is |
 | --- | --- |
 | `http://<server>:8095/` | The app |
 | `http://<server>:8095/_/` | The PocketBase admin dashboard |
 
-**To use the app you only need an account made in the app.** Each person creates their own login there, and plans are private to that login.
+**To use the app you only need an account made in the app.** Each person creates their own login there, and plans are private to that login. You can also use it without signing in, and plans stay in the browser tab or download as `.json` files.
 
 The dashboard has a separate **admin login**. It is optional, and is for backups, password resets and closing sign-ups. It can read everyone's plans, and it does not log in to the app. You choose it when you install, with two settings: `PB_ADMIN_EMAIL` and `PB_ADMIN_PASSWORD`.
 
+## Install with Docker Compose (recommended)
+
+Works on any Docker host with Compose:
+
+```bash
+mkdir plotmywealth && cd plotmywealth
+curl -O https://raw.githubusercontent.com/arunsharma7/plotmywealth/main/docker-compose.yml
+curl -o .env https://raw.githubusercontent.com/arunsharma7/plotmywealth/main/.env.example
+nano .env    # optional: set PB_ADMIN_EMAIL / PB_ADMIN_PASSWORD, or PUID / PGID (run `id` to see yours)
+docker compose up -d --no-build
+```
+
+Create an empty `./data` directory beforehand if you want to control its owner explicitly. The Compose file defaults `PUID` and `PGID` to `1000` (common on Linux/Docker hosts).
+
+## Install with `docker run`
+
+Run one container on any Docker host using a named volume (or replace `plotmywealth-data` with a host folder path like `/srv/plotmywealth/data`). Leave out the two `PB_ADMIN` lines if you don't want an admin login yet:
+
+```bash
+docker run -d \
+  --name plotmywealth \
+  -p 8095:8080 \
+  -v plotmywealth-data:/data \
+  -e PB_ADMIN_EMAIL=you@example.com \
+  -e PB_ADMIN_PASSWORD='choose-a-password' \
+  --restart unless-stopped \
+  ghcr.io/arunsharma7/plotmywealth:latest
+```
+
+Open `http://localhost:8095/` (or `http://<server>:8095/`), then continue with [First login](#first-login).
+
 ## Install on Unraid
+
+Unraid runs the same image using its Docker template UI (`PUID=99`, `PGID=100` by default in the image).
 
 1. Open **Docker** and click **Add Container**.
 2. Fill in these fields. Switch on **Advanced View** (top right) to see Icon URL and WebUI.
@@ -57,7 +90,7 @@ The dashboard has a separate **admin login**. It is optional, and is for backups
 6. Click **Apply**, then open `http://<unraid-ip>:8095/`.
 7. Continue with [First login](#first-login).
 
-### Install from the template instead
+### Install from the Unraid template instead
 
 The same settings are in [`unraid/plotmywealth.xml`](../unraid/plotmywealth.xml). In the Unraid terminal:
 
@@ -67,33 +100,6 @@ wget -O /boot/config/plugins/dockerMan/templates-user/my-plotmywealth.xml \
 ```
 
 Then go to **Docker → Add Container**, choose **plotmywealth** in the **Template** list, fill in the admin email and password if you want them, and click **Apply**.
-
-## Install with Docker
-
-With Docker Compose:
-
-```bash
-mkdir plotmywealth && cd plotmywealth
-curl -O https://raw.githubusercontent.com/arunsharma7/plotmywealth/main/docker-compose.yml
-curl -o .env https://raw.githubusercontent.com/arunsharma7/plotmywealth/main/.env.example
-nano .env    # optional: set the admin email and password
-docker compose up -d --no-build
-```
-
-Or with one command. Leave out the two `PB_ADMIN` lines if you don't want an admin login yet:
-
-```bash
-docker run -d \
-  --name plotmywealth \
-  -p 8095:8080 \
-  -v plotmywealth-data:/data \
-  -e PB_ADMIN_EMAIL=you@example.com \
-  -e PB_ADMIN_PASSWORD='choose-a-password' \
-  --restart unless-stopped \
-  ghcr.io/arunsharma7/plotmywealth:latest
-```
-
-Open `http://localhost:8095/`. The image runs on `amd64` and `arm64`, including Raspberry Pi (64-bit) and Apple silicon.
 
 ## First login
 
@@ -111,7 +117,7 @@ Open `http://localhost:8095/`. The image runs on `amd64` and `arm64`, including 
 - **Add it later:** set both variables and restart the container. They work until the first admin exists.
 - **Change the password:** do it in the dashboard. The variables are ignored once an admin exists, so a restart never brings the old password back.
 - **Remove the variables** after the first start if you like. Docker stores them in plain text, and the login keeps working without them.
-- **Forgot the password:** open the container's **Console** on Unraid, or run `docker exec -it plotmywealth sh`, then enter:
+- **Forgot the password:** run `docker exec -it plotmywealth sh` (or open your host's container **Console**), then enter:
 
   ```bash
   pocketbase superuser upsert you@example.com 'your-new-password' --dir=/data
@@ -125,16 +131,16 @@ Every setting is optional.
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `PUID`, `PGID` | `99`, `100` (Compose file: `1000`, `1000`) | User and group that own the files in `/data`. The defaults suit Unraid. |
+| `PUID`, `PGID` | `99`, `100` in image (Compose file: `1000`, `1000`) | User and group that own the files in `/data`. Match the folder owner on your host (run `id` on Linux/macOS); `99`/`100` suits Unraid. |
 | `PB_ADMIN_EMAIL`, `PB_ADMIN_PASSWORD` | none | Create the admin login on start, if no admin exists yet. Set both. |
 
 ## Update
 
 Your data is in `/data`, so updating replaces only the program. Take a backup first.
 
-- **Unraid:** **Docker → Check for Updates**, then **apply update** next to plotmywealth.
 - **Compose:** `docker compose pull && docker compose up -d --no-build`
 - **docker run:** `docker pull ghcr.io/arunsharma7/plotmywealth:latest`, then `docker rm -f plotmywealth` and the same `docker run` command as before.
+- **Unraid:** **Docker → Check for Updates**, then **apply update** next to plotmywealth.
 
 Database changes are applied when the new version starts.
 
@@ -142,7 +148,8 @@ Database changes are applied when the new version starts.
 
 Everything is in the folder mapped to `/data`.
 
-- **Copy the folder:** stop the container, copy the folder (`/mnt/user/appdata/plotmywealth` on Unraid), then start it again. On Unraid, the Appdata Backup plugin can do this on a schedule. Don't copy a running database.
+- **Copy the folder:** stop the container, copy the folder mapped to `/data` (for example `./data`, or `/mnt/user/appdata/plotmywealth` on Unraid), then start it again. On Unraid, the Appdata Backup plugin can do this on a schedule. Don't copy a running database.
+- **With a named Docker volume:** back up via the dashboard below, or archive the volume while the container is stopped.
 - **From the dashboard, without stopping:** **Settings → Backups** creates a zip, now or on a schedule. It lands in `/data/backups`, so copy it to another disk.
 - **One plan:** in the app, open **Your plans** and choose **Download as a file**.
 

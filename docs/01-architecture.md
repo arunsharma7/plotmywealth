@@ -1,6 +1,6 @@
 # Architecture
 
-Plot My Wealth is a client-side React application with a PocketBase backend for accounts and saved plans. Both ship in one container. This document describes the module boundaries, the pure simulation engine, the Web Worker execution path, and the persistence layer.
+Plot My Wealth is a client-side React application built in **two editions from one codebase**: a **self-hosted container** with PocketBase for optional accounts and saved plans, and a **static public site** (`npm run build:public`, see [Public site](04-public-site.md)) that omits PocketBase and blocks network calls via CSP (`connect-src 'none'`). `HAS_ACCOUNTS` in `src/edition.ts` gates anything requiring accounts, a server, or the internet. This document describes the module boundaries, the pure simulation engine, the Web Worker execution path, and the persistence layer.
 
 ## High-level shape
 
@@ -41,7 +41,7 @@ The engine is pure, synchronous TypeScript with no DOM or React dependencies. It
 | `homeSale.ts` | `saleOf()` and `loansOn()`: price after costs, taxable gain after the home exclusion, and the loans that end with a sale |
 | `loanPayoff.ts` | `estimateLoanPayoff()` walks a loan month by month with the same steps as `payLoans`, including a payoff year or an earlier sale of a linked asset (`linkedSellYear()`), and `loanPayoffSummary()` gives the one-line age-and-year note shown in list rows |
 | `socialSecurity.ts` | `estimateSocialSecurity()`: a rough benefit from today's pay, by the formula of the year |
-| `firstPlan.ts` | `planFromAnswers()`: a whole plan from the five sentences a newcomer fills in. Savings start as two boxes, 401(k)/IRA and cash/brokerage, with an optional four-bucket breakdown (adding Roth and separating brokerage from cash) when someone wants it |
+| `firstPlan.ts` | `planFromAnswers()`: a whole plan from the five sentences a newcomer fills in. Savings start as two boxes, 401(k)/IRA and cash/brokerage, with an optional four-bucket breakdown (adding Roth and separating brokerage from cash). Housing covers `rent`, `mortgage` (with linked home & payoff summary), or `owned` (paid off) |
 | `health.ts` | The tax credit for health cover before 65, Medicare premiums by income, and who needs cover in a year. `healthCoverStartAge()` is where employer cover ends; with `health.coverUntilBothRetire` on a joint plan it is the later of the two retirements, and the engine prices the premium at that age |
 | `afterTax.ts` | The tax still owed on savings after the last year, the one measure that every tax move is judged by |
 | `advice.ts` | Tries Roth conversions, early gains and withdrawal mixes, and says what each leaves after tax |
