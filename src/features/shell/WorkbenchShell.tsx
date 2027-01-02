@@ -117,6 +117,13 @@ export function WorkbenchShell({
     ? <AccountMenu user={currentUser} onGo={onGo} onSignOut={onSignOut} />
     : onSignIn && <Button size="sm" variant="secondary" onClick={onSignIn}>Sign in</Button>;
 
+  const toWelcome = page === "home" && onWelcome;
+  const brand = {
+    title: toWelcome ? "Open the welcome page" : "Go to Home",
+    "aria-label": `Plot My Wealth. ${toWelcome ? "Open the welcome page" : "Go to Home"}`,
+    onClick: () => (toWelcome ? toWelcome() : onGo("home")),
+  };
+
   return (
     <div className="pmw-shell">
       <a className="pmw-skip" href="#main" onClick={(event) => { event.preventDefault(); mainRef.current?.focus(); }}>Skip to the page</a>
@@ -125,9 +132,7 @@ export function WorkbenchShell({
         <button
           type="button"
           className="pmw-side-brand"
-          title={page === "home" && onWelcome ? "Open the welcome page" : "Go to Home"}
-          aria-label={page === "home" && onWelcome ? "Plot My Wealth. Open the welcome page" : undefined}
-          onClick={() => (page === "home" && onWelcome ? onWelcome() : onGo("home"))}
+          {...brand}
         >
           <BrandMark size={27} />Plot My Wealth
         </button>
@@ -206,9 +211,12 @@ export function WorkbenchShell({
           {parent
             ? <button type="button" className="pmw-phone-back" onClick={() => onGo(parent)}><Icon name="back" size={22} />{PAGES[parent].title}</button>
             : (
-              <button type="button" className="pmw-phone-plan" onClick={() => onGo("plans")} aria-label={`Plan: ${planName}. Change plan`}>
-                <BrandMark size={26} /><span>{planName}</span><Icon name="down" />
-              </button>
+              <span className="pmw-phone-name">
+                <button type="button" className="pmw-phone-brand" {...brand}><BrandMark size={26} /></button>
+                <button type="button" className="pmw-phone-plan" onClick={() => onGo("plans")} aria-label={`Plan: ${planName}. Change plan`}>
+                  <span>{planName}</span><Icon name="down" />
+                </button>
+              </span>
             )}
           <span className="pmw-phone-tools">
             {(syncStatus === "unsaved" || syncStatus === "syncing") && (

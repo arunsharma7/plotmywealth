@@ -4,6 +4,7 @@ import frame from "../app.css?raw";
 import { WorkbenchShell, type WorkbenchShellProps } from "../../features/shell/WorkbenchShell";
 import { MoreView } from "../../features/shell/MoreView";
 import { PlansView } from "../../features/plans/PlansView";
+import { EntryFrame } from "../../features/start/EntryFrame";
 import { WelcomeView } from "../../features/start/WelcomeView";
 
 // The components are called directly so their handlers can be checked without a DOM.
@@ -154,7 +155,7 @@ describe("the welcome page on a phone", () => {
 
   it("compacts on a phone browser with toolbars so it fits without scrolling", () => {
     expect(compact).toContain(".pmw-entry:has(.pmw-welcome) { padding: calc(8px + var(--safe-top)) calc(18px + var(--safe-right)) max(10px, var(--safe-bottom)) calc(18px + var(--safe-left)); }");
-    expect(compact).toContain(".pmw-entry:has(.pmw-welcome) .pmw-entry-top { min-height: 36px; }");
+    expect(compact).toContain(".pmw-entry:has(.pmw-welcome) .pmw-entry-top, .pmw-entry:has(.pmw-welcome) .pmw-entry-brand { min-height: 36px; }");
     expect(compact).toContain(".pmw-welcome { gap: 14px; margin: 6px auto 8px; justify-content: space-between; }");
     expect(compact).toContain(".pmw-welcome-words { gap: 10px; }");
     expect(compact).toContain(".pmw-welcome h1 { font-size: clamp(1.75rem, 8.2vw, 2.35rem); line-height: 1.1; }");
@@ -204,6 +205,30 @@ describe("the welcome page itself", () => {
 
   it("offers no Sign in when opened from inside the app by a signed-in person", () => {
     expect(actionOf(true)).toBeUndefined();
+  });
+});
+
+describe("the name at the top left", () => {
+  const frame = (onHome?: () => void) => buttonsIn(EntryFrame({ onHome, children: null })).find((el) => el.props.className === "pmw-entry-brand")!;
+
+  it("is a button on the pages before the app", () => {
+    const onHome = vi.fn();
+    (frame(onHome).props.onClick as () => void)();
+    expect(onHome).toHaveBeenCalledOnce();
+    expect(frame(onHome).props["aria-label"]).toBe("Plot My Wealth. Go to the home page");
+    // Nowhere to go yet: it stays, and says so.
+    expect(() => (frame().props.onClick as () => void)()).not.toThrow();
+    expect(frame().props["aria-label"]).toBe("Plot My Wealth. Back to the top");
+  });
+
+  it("goes Home from the phone's top bar, next to the button that changes the plan", () => {
+    const props = shellProps({ page: "plan" });
+    const buttons = buttonsIn(WorkbenchShell(props));
+    const click = (name: string) => (buttons.find((el) => el.props.className === name)!.props.onClick as () => void)();
+    click("pmw-phone-brand");
+    expect(props.onGo).toHaveBeenLastCalledWith("home");
+    click("pmw-phone-plan");
+    expect(props.onGo).toHaveBeenLastCalledWith("plans");
   });
 });
 

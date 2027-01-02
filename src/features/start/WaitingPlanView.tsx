@@ -13,10 +13,12 @@ export interface WaitingPlanViewProps {
   onOpen: (() => void) | null;
   onErase: () => void;
   onLater: () => void;
+  /** Keeps the plan waiting, like "Not now". */
+  onHome: () => void;
 }
 
 /** A plan on this device that isn't in an account. Nothing happens to it until the person says what. */
-export function WaitingPlanView({ item, signedIn, onAdd, onOpen, onErase, onLater }: WaitingPlanViewProps) {
+export function WaitingPlanView({ item, signedIn, onAdd, onOpen, onErase, onLater, onHome }: WaitingPlanViewProps) {
   const [erasing, setErasing] = useState(false);
   const [downloaded, setDownloaded] = useState(false);
   const { name } = item.plan.settings;
@@ -27,7 +29,7 @@ export function WaitingPlanView({ item, signedIn, onAdd, onOpen, onErase, onLate
 
   if (erasing) {
     return (
-      <EntryFrame>
+      <EntryFrame onHome={onHome}>
         <div className="pmw-entry-form">
           <Page title={`Erase "${name}"?`} lead="It isn't in an account, so this can't be undone. A downloaded file can be opened again later.">
             <div className="pmw-form-stack">
@@ -43,7 +45,7 @@ export function WaitingPlanView({ item, signedIn, onAdd, onOpen, onErase, onLate
   }
 
   return (
-    <EntryFrame>
+    <EntryFrame onHome={onHome}>
       <div className="pmw-entry-form">
         <Page
           title={signedIn ? `Add "${name}" to your account?` : `"${name}" is saved on this device`}

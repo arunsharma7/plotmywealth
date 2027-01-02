@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
-import { adoptVersion, applyChanges, describeChanges, isExamplePlan, runProjection, savedExampleResult, snapshotsToday, successOf } from "./engine";
+import { adoptVersion, applyChanges, describeChanges, isExamplePlan, runProjection, savedExampleResult, snapshotsToday, successOf, type FirstAnswers } from "./engine";
 import { useSimulation } from "./engine/useSimulationWorker";
 import { AbroadView } from "./features/abroad/AbroadView";
 import { AccountView } from "./features/account/AccountView";
@@ -96,8 +96,13 @@ function WorkbenchApp() {
   const { plan, logout } = store;
   const [signOutBlocked, setSignOutBlocked] = useState(false);
   const [erasing, setErasing] = useState(false);
+  /** The five sentences as last typed, so that leaving the page and coming back loses nothing. */
+  const [typed, setTyped] = useState<FirstAnswers | null>(null);
   const signOut = useCallback((how?: "check" | "save" | "leave") => {
-    void logout(how).then((done) => setSignOutBlocked(!done));
+    void logout(how).then((done) => {
+      setSignOutBlocked(!done);
+      if (done) setTyped(null);
+    });
   }, [logout]);
   const { savedPlans, activePlanId } = store;
   const otherPlans = useMemo(() => savedPlans.filter((item) => item.id !== activePlanId), [savedPlans, activePlanId]);
@@ -329,6 +334,8 @@ function WorkbenchApp() {
 
   if (store.stage === "away") return <AwayView since={store.awaySince ?? 0} onCarryOn={store.carryOn} onErase={store.eraseOpenPlan} />;
 
+  // What the name at the top left opens before the app itself: the open plan, or the welcome page without one.
+  const home = () => (store.stage === "ready" ? go("home") : open("welcome"));
   const [waiting] = store.waiting;
   const signIn = HAS_ACCOUNTS ? () => open("sign-in") : null;
   if (store.askWaiting && !asked) {
@@ -352,6 +359,10 @@ function WorkbenchApp() {
           }}
           onErase={() => store.eraseWaiting(waiting.id)}
           onLater={store.postponeWaiting}
+          onHome={() => {
+            store.postponeWaiting();
+            home();
+          }}
         />
         {toastList}
       </>
@@ -362,16 +373,24 @@ function WorkbenchApp() {
     const leave = () => go("home");
     return (
       <>
-        {entry === "welcome" && <WelcomeView hasPlan={store.stage === "ready" && !example} signedIn={store.currentUser !== null} onOpen={open} onLeave={leave} />}
+        {entry === "welcome" && <WelcomeView hasPlan={store.stage === "ready" && !example} signedIn={store.currentUser !== null} onOpen={open} onHome={store.stage === "ready" ? home : undefined} onLeave={leave} />}
         {entry === "start" && (
           <StartView
             replaces={store.stage === "ready" && !example ? plan.settings.name : null}
             planName={store.savedPlans.length > 0 ? `Plan ${store.savedPlans.length + 1}` : "My first plan"}
             signedIn={store.currentUser !== null}
-            answers={store.answers}
-            onAnswers={store.saveAnswers}
-            onDone={(next) => void store.startPlan(next).then((done) => { if (done) leave(); })}
+            answers={typed ?? store.answers}
+            onAnswers={(next) => {
+              setTyped(next);
+              store.saveAnswers(next);
+            }}
+            onDone={(next) => void store.startPlan(next).then((done) => {
+              if (!done) return;
+              setTyped(null);
+              leave();
+            })}
             onFile={(raw) => { if (store.importPlanJson(raw)) leave(); }}
+            onHome={home}
             onLeave={store.stage === "ready" ? leave : store.currentUser ? null : () => open("welcome")}
             onSignIn={signIn}
           />
@@ -384,6 +403,10 @@ function WorkbenchApp() {
             onSignIn={async (email, password) => { await store.login(email, password); setPath(""); }}
             onSignUp={async (email, password) => { await store.signup(email, password, password); setPath(""); }}
             onOpen={open}
+            onHome={() => {
+              store.addWaitingAfterSignIn(null);
+              home();
+            }}
             onLeave={() => {
               store.addWaitingAfterSignIn(null);
               if (store.stage === "none") setPath("");
@@ -398,7 +421,7 @@ function WorkbenchApp() {
 
   if (store.stage === "loading" || store.stage === "unreachable") {
     return (
-      <EntryFrame>
+      <EntryFrame onHome={home}>
         <div className="pmw-entry-form">
           {store.stage === "loading"
             ? <p className="pmw-lead" role="status">Opening your plans</p>

@@ -13,6 +13,7 @@ export interface AuthViewProps {
   onSignUp: (email: string, password: string) => Promise<void>;
   onOpen: (entry: EntryId) => void;
   /** Leaves the page without signing in. */
+  onHome: () => void;
   onLeave: () => void;
 }
 
@@ -34,7 +35,7 @@ function AdminHelp() {
   );
 }
 
-export function AuthView({ mode, hasPlan, onSignIn, onSignUp, onOpen, onLeave }: AuthViewProps) {
+export function AuthView({ mode, hasPlan, onSignIn, onSignUp, onOpen, onHome, onLeave }: AuthViewProps) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [shown, setShown] = useState(false);
@@ -137,7 +138,7 @@ export function AuthView({ mode, hasPlan, onSignIn, onSignUp, onOpen, onLeave }:
         : "We'll email you a link that works once.";
 
   return (
-    <EntryFrame action={{ label: hasPlan ? "Back to my plan" : "Use it without an account", run: onLeave }}>
+    <EntryFrame onHome={onHome} action={{ label: hasPlan ? "Back to my plan" : "Use it without an account", run: onLeave }}>
       <div className="pmw-entry-form">
         <Page title={mode === "forgot" && hasMail === false ? "Ask whoever runs this server" : TITLES[mode]} lead={lead}>{body}</Page>
       </div>
