@@ -1,9 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { getDefaultPlan, isExamplePlan, runProjection, snapshotsToday } from "../../engine";
 import { planInsights } from "../home/insights";
 import { futuresPhrase, outOf100 } from "../home/phrases";
 import { crumbsOf, NAV_GROUPS, pageFromPath, PAGES, phoneSectionOf } from "../pages";
 import { planEvents } from "../planEvents";
+
+// The example plan starts in the current year, and these cases were written for 2026.
+beforeAll(() => { vi.setSystemTime(new Date(2026, 5, 15)); });
+afterAll(() => { vi.useRealTimers(); });
 
 const text = (rate: number) => Object.values(futuresPhrase(rate)).join("");
 
