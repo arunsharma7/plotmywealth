@@ -10,7 +10,7 @@ import { agePrice, coverNeeds, creditLimit, healthCoverStartAge, medicarePremium
 import { loansOn, saleOf } from "./homeSale";
 import { BAD_START, HISTORICAL_RETURNS, inPlanTerms } from "./marketHistory";
 import { isAbroad, planAt } from "./life";
-import { preparePlan, takesConversions } from "./prepare";
+import { eventYear, partnerRetirementYear, preparePlan, takesConversions } from "./prepare";
 import { calcRMD } from "./rmd";
 import { ruleGrowth, rulesFor } from "./rules";
 import { seniorDeduction, standardDeduction, taxBill, type TaxBill } from "./tax";
@@ -247,12 +247,17 @@ function plannedContributions(plan: PlanData, year: number, earnings: number): C
     return earnings * (rule.contributionAmount / 100);
   };
 
+  // Rules end when you retire. Saving for a partner who works on, or until they stop, ends with the later of the two.
+  const lastOfYours = eventYear("retirement", plan.settings);
+  const lastOfBoth = Math.max(lastOfYours, partnerRetirementYear(plan.settings));
+
   return plan.cashFlowPriorities
     .filter((rule) => rule.action === "saveToAccount" && isActiveInYear(rule.startYear, rule.endYear, year))
     .sort((a, b) => a.priority - b.priority)
     .flatMap((rule) => {
       const account = plan.accounts.find((item) => item.id === rule.targetAccountId);
-      return account ? [{ account, amount: Math.max(0, amountFor(rule)) }] : [];
+      const ends = account?.owner === "partner" || rule.endEvent === "partnerRetirement" ? lastOfBoth : lastOfYours;
+      return account && year < ends ? [{ account, amount: Math.max(0, amountFor(rule)) }] : [];
     });
 }
 
@@ -552,7 +557,8 @@ function runYear(
 
   // Health coverage depends on income, and so on the withdrawals that pay for it.
   const cover = coverNeeds(settings, age, partnerAge);
-  const pricedAt = Math.max(healthCoverStartAge(settings), settings.currentAge);
+  // The price is the one at the age work ends, also after the death of a partner.
+  const pricedAt = Math.max(healthCoverStartAge(whole.settings), settings.currentAge);
   const away = isAbroad(settings, age);
   const from65 = away && isRetired ? countOver65(settings, age, partnerAge) * inYear(settings.abroad?.healthFrom65 ?? 0) : 0;
   const premium = cover.buying.reduce((sum, person) => sum + agePrice(person, pricedAt, rules), 0) * inYear(settings.health?.premium ?? 0) + from65;
@@ -569,7 +575,7 @@ function runYear(
   const beforeTax = totalIncome + saleProceeds + rmds - expenses - loans.payments - assetPurchases;
 
   // Savings are cut back, lowest priority first, when income doesn't cover them.
-  const plannedSaving = isRetired ? [] : plannedContributions(plan, year, income.earnings);
+  const plannedSaving = plannedContributions(plan, year, income.earnings);
   const leftAfter = (items: Contribution[]): number => {
     let total = 0;
     let deferred = 0;
@@ -707,6 +713,7 @@ function runYear(
   const savings = total(state.balances) + state.unallocatedCash;
   const totalAssets = savings + total(state.assetValues);
   const totalLiabilities = total(state.liabilityBalances);
+  const overseas = plan.realAssets.reduce((sum, asset) => sum + (asset.assetType === "overseas" ? state.assetValues[asset.id] : 0), 0);
 
   return {
     year,
@@ -718,6 +725,7 @@ function runYear(
     totalAssets,
     totalLiabilities,
     netWorth: totalAssets - totalLiabilities,
+    ...(overseas > 0 ? { overseas } : {}),
     income: totalIncome,
     socialSecurity: income.socialSecurity,
     expenses: expenses + premium + medicare - credit,

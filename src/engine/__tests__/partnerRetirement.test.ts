@@ -110,6 +110,24 @@ describe("partner retirement age", () => {
     expect(incomeAt(72)).toBe(0);
   });
 
+  it("keeps saving for a partner who works on, with their employer's match", () => {
+    const plan = getDefaultPlan();
+    plan.settings = { ...plan.settings, currentYear: 2027, currentAge: 58, retirementAge: 60, partnerAge: 54, partnerRetirementAge: 64, inflationRate: 0 };
+    plan.accounts = [...plan.accounts, { ...plan.accounts[0], id: "theirs", owner: "partner", startingBalance: 0, costBasis: 0 }];
+    plan.income = [plan.income[0], {
+      id: "pay", name: "Their pay", incomeType: "salary", owner: "partner", startYear: 2027, endEvent: "partnerRetirement", amount: 100_000,
+      currencyMode: "todaysCurrency", changeMode: "none", isTaxable: true, employerMatchPercent: 50, employerMatchLimit: 6,
+    }];
+    const rule = { ...plan.cashFlowPriorities[0], startYear: 2027, contributionType: "amountInTodaysCurrency", contributionAmount: 10_000 } as const;
+    plan.cashFlowPriorities = [{ ...rule, id: "a", targetAccountId: "401k" }, { ...rule, id: "b", targetAccountId: "theirs" }];
+    const years = runProjection(plan);
+    const saved = (age: number) => { const year = years.find((item) => item.age === age)!; return [year.contributions, year.employerMatch]; };
+    expect(saved(59)[0]).toBeCloseTo(20_000, 6);
+    expect(saved(60)).toEqual([10_000, 3000]);
+    expect(saved(67)).toEqual([10_000, 3000]);
+    expect(saved(68)).toEqual([0, 0]);
+  });
+
   it("omitting partnerRetirementAge keeps partner pay ending in the owner's retirement year", () => {
     const plan = plain({ partnerAge: 48 }, {
       income: [
@@ -324,6 +342,17 @@ describe("employer cover until both partners retire", () => {
 });
 
 describe("plan events", () => {
+  it("keeps the price of cover the same after a partner's death", () => {
+    const plan = getDefaultPlan();
+    plan.settings = {
+      ...plan.settings, currentYear: 2027, currentAge: 55, retirementAge: 58, partnerAge: 55, partnerRetirementAge: 62, inflationRate: 0,
+      health: { premium: 10_000, coverUntilBothRetire: true },
+    };
+    const premium = (settings: Partial<PlanData["settings"]>) =>
+      runProjection({ ...plan, settings: { ...plan.settings, ...settings } }).find((year) => year.age === 63)!.health.premium;
+    expect(premium({ alone: { age: 63, spendingShare: 1 } })).toBeCloseTo(premium({}) / 2, 6);
+  });
+
   it("shows partner retirement when it falls in a different year after today", () => {
     const events = planEvents(plain({ currentAge: 50, partnerAge: 48, retirementAge: 58, partnerRetirementAge: 61 }));
     expect(events).toContainEqual({ age: 63, label: "Partner retires", short: "Partner" });

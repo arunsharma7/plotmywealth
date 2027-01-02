@@ -145,6 +145,45 @@ describe("the estate", () => {
     expect(estate(16_480_000, { filingStatus: "marriedFilingJointly" }).federalTax).toBe(0);
   });
 
+  it("keeps what the first of two didn't use after their death, at the limit of that year", () => {
+    const plan = withSettings({ currentYear: 2027, partnerAge: 35, alone: { age: 80, spendingShare: 0.75 } });
+    const limit = (age: number) => estateOf(plan, at(plan, age)).federalLimit;
+    // In today's dollars, two full limits until the death and in its year.
+    expect(limit(79)).toBeCloseTo(30_960_000, 2);
+    expect(limit(80)).toBeCloseTo(30_960_000, 2);
+    // Fifteen years later the survivor's own limit has kept up with prices, and the one passed on has not.
+    expect(limit(95)).toBeCloseTo(15_480_000 * (1 + 1.03 ** -15), 2);
+  });
+
+  it("lets heirs take the federal estate tax on a 401(k) off their income", () => {
+    const plan = withSettings({ currentYear: 2027, filingStatus: "single" });
+    const size = 20_480_000;
+    const year = { ...today(plan)[0], accounts: { "401k": 2_000_000 }, unallocatedCash: size - 2_000_000, savings: size, totalAssets: size, totalLiabilities: 0, netWorth: size };
+    const result = estateOf(plan, year);
+    expect(result.federalTax).toBeCloseTo(2_000_000, 2);
+    // 40% of the 2,000,000 went to the estate tax, so heirs pay 22% of 1,200,000 and not of 2,000,000.
+    expect(result.heirTax).toBeCloseTo(264_000, 2);
+    expect(result.worth + result.heirTax + result.federalTax).toBeCloseTo(size, 2);
+  });
+
+  it("leaves property overseas out of Washington's tax", () => {
+    const plan = withSettings({ currentYear: 2027, filingStatus: "single", estate: { state: "WA" } });
+    const year = { ...today(plan)[0], accounts: {}, unallocatedCash: 3_000_000, savings: 3_000_000, totalAssets: 5_000_000, totalLiabilities: 0, netWorth: 5_000_000, overseas: 2_000_000 };
+    // 240,000 on everything, and three fifths of it is in the state.
+    expect(estateOf(plan, year).stateTax).toBeCloseTo(144_000, 2);
+    expect(estateOf(plan, { ...year, overseas: undefined }).stateTax).toBeCloseTo(240_000, 2);
+  });
+
+  it("never leaves heirs with less than nothing", () => {
+    const plan = withSettings({ currentYear: 2027, filingStatus: "single" });
+    const owing = (debts: number) => estateOf(plan, {
+      ...today(plan)[0], accounts: { "401k": 200_000 }, unallocatedCash: 0, savings: 200_000, totalAssets: 200_000, totalLiabilities: debts, netWorth: 200_000 - debts,
+    });
+    expect(owing(300_000)).toMatchObject({ worth: 0, heirTax: 0 });
+    // The tax takes what is left, so the page still adds up.
+    expect(owing(190_000)).toMatchObject({ worth: 0, heirTax: 10_000, total: 10_000 });
+  });
+
   it("follows Washington's own table", () => {
     // 10% of the first million over the limit, and 14% of the next half million.
     expect(estate(4_500_000, { estate: { state: "WA" } }).stateTax).toBeCloseTo(170_000, 4);

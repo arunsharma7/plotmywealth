@@ -834,6 +834,7 @@ export function RuleEditor({ item, plan, patch }: EditorProps<CashFlowPriority>)
   const { settings } = plan;
   const accounts = [["", "Pick an account"], ...plan.accounts.map((account) => [account.id, account.accountName] as const)] as readonly (readonly [string, string])[];
   const draws = item.action === "withdraw";
+  const forPartner = isCouple(plan) && plan.accounts.some((account) => account.id === item.targetAccountId && account.owner === "partner");
   const share = item.contributionType.startsWith("percent");
   const ageOf = (year: number) => settings.currentAge + year - settings.currentYear;
   const yearOf = (age: number) => settings.currentYear + Math.round(age) - settings.currentAge;
@@ -895,10 +896,10 @@ export function RuleEditor({ item, plan, patch }: EditorProps<CashFlowPriority>)
                 }}
               />
             </Field>
-            <Field label="Last age" hint={resolvedEndYear === undefined ? "Stops automatically when you retire" : `In ${resolvedEndYear}`}>
+            <Field label="Last age" hint={resolvedEndYear === undefined ? `Stops automatically when you ${forPartner ? "have both retired" : "retire"}` : `In ${resolvedEndYear}`}>
               <NumberInput
                 optional min={ageOf(resolvedStartYear)} max={120} value={resolvedEndYear === undefined ? undefined : ageOf(resolvedEndYear)}
-                placeholder="Until you retire"
+                placeholder={forPartner ? "Until both retire" : "Until you retire"}
                 onChange={(next) => {
                   const clearing = {
                     ...(item.endEvent === undefined ? {} : { endEvent: undefined }),

@@ -8,9 +8,15 @@ import type { FilingStatus } from "./rules";
  */
 export const HOME_GAIN_EXCLUSION: Record<FilingStatus, number> = { single: 250_000, marriedFilingJointly: 500_000 };
 
-/** Loans that end when the asset is sold: the ones linked to it, or a mortgage when there is only one house. */
-export function loansOn(asset: RealAsset, plan: PlanData): Liability[] {
-  const onlyHouse = asset.assetType === "house" && plan.realAssets.filter((item) => item.assetType === "house").length === 1;
+/**
+ * Loans that end when the asset is sold: the ones linked to it, or a mortgage when there is only one house it can be on.
+ * The loan is there today, so a house that is bought later doesn't count while one is owned now.
+ */
+export function loansOn(asset: RealAsset, plan: Pick<PlanData, "realAssets" | "liabilities"> & { settings: Pick<PlanData["settings"], "currentYear"> }): Liability[] {
+  const houses = plan.realAssets.filter((item) => item.assetType === "house");
+  const owned = houses.filter((item) => item.purchaseYear <= plan.settings.currentYear);
+  const candidates = owned.length > 0 ? owned : houses;
+  const onlyHouse = candidates.length === 1 && candidates[0].id === asset.id;
   return plan.liabilities.filter((loan) =>
     loan.linkedAssetId ? loan.linkedAssetId === asset.id : onlyHouse && loan.liabilityType === "mortgage");
 }

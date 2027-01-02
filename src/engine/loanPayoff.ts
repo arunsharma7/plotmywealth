@@ -1,4 +1,4 @@
-import type { Liability, PlanData, PlanSettings } from "../types";
+import type { Liability, PlanSettings } from "../types";
 import { loansOn } from "./homeSale";
 
 export interface LoanPayoffEstimate {
@@ -14,7 +14,7 @@ export interface LoanPayoffOptions {
 
 type PayoffLoan = Pick<Liability, "currentBalance" | "interestRate" | "monthlyPayment" | "payoffYear" | "isPaidOff"> & Pick<Partial<Liability>, "id">;
 
-type PayoffPlan = Pick<PlanData, "realAssets" | "liabilities">;
+type PayoffPlan = Parameters<typeof loansOn>[1];
 
 /** The first year an asset that carries this loan is sold, following `loansOn` in homeSale.ts. */
 export function linkedSellYear(loan: { id?: string }, plan: PayoffPlan): number | undefined {
@@ -23,7 +23,7 @@ export function linkedSellYear(loan: { id?: string }, plan: PayoffPlan): number 
   for (const asset of plan.realAssets) {
     // A sale year before the purchase year never happens: runProjection skips an asset it does not own yet.
     if (asset.sellYear === undefined || asset.sellYear < asset.purchaseYear) continue;
-    if (!loansOn(asset, plan as PlanData).some((item) => item.id === loan.id)) continue;
+    if (!loansOn(asset, plan).some((item) => item.id === loan.id)) continue;
     if (earliest === undefined || asset.sellYear < earliest) earliest = asset.sellYear;
   }
   return earliest;

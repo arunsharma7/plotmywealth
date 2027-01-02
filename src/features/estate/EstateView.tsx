@@ -320,8 +320,9 @@ export function EstateView({ plan, snapshots, simulation, onSettings, onPlan, on
       </Section>
 
       <Sources>
-        {couple && !isAlone(settings, settings.maxAge) && "The federal limit counts twice for a couple. That needs Form 706 after the first death, within nine months. Families who owe no return can often still file it within five years. "}
-        The federal limit is the one for 2027, raised with inflation after that. {estate.stateLimit !== null && "Washington's is the one for deaths from July 2026 on. It doesn't rise, so it shrinks in today's dollars."}
+        {couple && `The federal limit counts twice for a couple${isAlone(settings, settings.maxAge) ? ", and the part passed on stays at the limit of the year of the first death" : ""}. That needs Form 706 after the first death, within nine months. Families who owe no return can often still file it within five years. `}
+        The federal limit is the one for 2027, raised with inflation after that. {estate.stateLimit !== null && "Washington's is the one for deaths from July 2026 on. It doesn't rise, so it shrinks in today's dollars. Property overseas isn't taxed by Washington, but money in a bank there is. "}
+        {estate.federalTax > 0 && "Heirs take the federal estate tax on a 401(k) or IRA off their income, so they pay income tax on less."}
       </Sources>
       <SourceList sources={SOURCES} />
       {estate.total <= 500 && <Lines items={[]} empty="Lower spending or a later retirement would leave more. What if shows how much." />}

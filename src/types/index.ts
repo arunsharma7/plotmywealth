@@ -256,6 +256,8 @@ export interface YearlySnapshot {
   totalAssets: number;
   totalLiabilities: number;
   netWorth: number;
+  /** What things overseas are worth, out of totalAssets. Missing means none. */
+  overseas?: number;
   /** All income, Social Security included. */
   income: number;
   socialSecurity: number;
