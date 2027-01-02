@@ -1,6 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { getDefaultPlan } from "../defaults";
 import { HISTORICAL_RETURNS, MARKET_YEARS, historicalStarts, runHistoricalSimulation } from "../historical";
+
+// The example plan starts in the current year, and these cases were written for 2026.
+beforeAll(() => { vi.setSystemTime(new Date(2026, 5, 15)); });
+afterAll(() => { vi.useRealTimers(); });
 
 function planFrom(currentAge: number, maxAge: number) {
   const plan = getDefaultPlan();
