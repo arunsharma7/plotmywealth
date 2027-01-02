@@ -303,7 +303,7 @@ describe("StartView housing sentence", () => {
     expect(markup).toContain('<option value="mortgage" selected="">have a home loan.</option>');
     expect(markup).toContain('role="group" aria-label="Home loan details"');
     expect(markup).toContain("pmw-sub-row");
-    expect(markup).toContain("Loan payment");
+    expect(markup).toContain(`Loan payment<small>Part of the $${base.monthlySpending.toLocaleString("en-US")}</small>`);
     expect(markup).toContain("/ mo");
     expect(markup).toContain("Balance left");
     expect(markup).toContain("Home value today");

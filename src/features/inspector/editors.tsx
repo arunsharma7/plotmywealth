@@ -768,6 +768,7 @@ export function AssetEditor({ item, plan, patch }: EditorProps<RealAsset>) {
       ) : (
         <Money label="Worth today" value={item.currentValue} onChange={(currentValue) => patch({ currentValue })} />
       )}
+      {isFuture && <p className="pmw-small">Paid in full from your savings that year. A new loan for it can't be added yet.</p>}
       <Percent label="Grows a year" hint="Before inflation. A car loses value, so use a minus" min={-50} max={20} value={item.growthRate} onChange={(growthRate) => patch({ growthRate })} />
       <OptionalNumber
         label="Sell at age"
@@ -800,6 +801,8 @@ const LOANS: readonly (readonly [Liability["liabilityType"], string])[] = [
 export function DebtEditor({ item, plan, patch }: EditorProps<Liability>) {
   const interest = (item.currentBalance * item.interestRate) / 12;
   const payoff = loanPayoffSummary(item, plan.settings, plan);
+  // A loan owed today is for something owned today. One that is already tied to a later purchase still shows it.
+  const things = plan.realAssets.filter((asset) => asset.purchaseYear <= plan.settings.currentYear || asset.id === item.linkedAssetId);
   // The payment field already warns when it doesn't cover interest; only a sale payoff is worth repeating here.
   const insufficient = item.monthlyPayment <= interest && item.currentBalance > 0;
   const payoffHint = insufficient && !payoff?.startsWith("Paid off when sold")
@@ -819,10 +822,10 @@ export function DebtEditor({ item, plan, patch }: EditorProps<Liability>) {
         value={item.monthlyPayment} onChange={(monthlyPayment) => patch({ monthlyPayment })}
       />
       <OptionalNumber label="Pay off the rest in" hint={payoffHint} min={plan.settings.currentYear} max={2200} value={item.payoffYear} placeholder="When it runs out" onChange={(payoffYear) => patch({ payoffYear })} />
-      {plan.realAssets.length > 0 && (
+      {things.length > 0 && (
         <Choice
           label="It paid for" hint="The loan is paid off when that is sold" value={item.linkedAssetId ?? ""}
-          options={[["", "Nothing in particular"], ...plan.realAssets.map((asset) => [asset.id, asset.name] as const)]}
+          options={[["", "Nothing in particular"], ...things.map((asset) => [asset.id, asset.name] as const)]}
           onChange={(id) => patch({ linkedAssetId: id || undefined })}
         />
       )}
