@@ -652,7 +652,7 @@ button.pmw-line:hover .pmw-line-title { text-decoration: underline; text-underli
 
 .pmw-entry-top { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; }
 .pmw-entry-top .pmw-link { align-self: center; min-height: 44px; }
-.pmw-entry-brand { display: flex; align-items: center; gap: 11px; font-family: var(--font-display); font-size: 1.1875rem; font-weight: 600; letter-spacing: -0.02em; }
+.pmw-entry-brand { min-height: 44px; padding: 0; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; display: flex; align-items: center; gap: 11px; font-family: var(--font-display); font-size: 1.1875rem; font-weight: 600; letter-spacing: -0.02em; }
 .pmw-entry-links { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 26px; }
 .pmw-entry-links .pmw-link { min-height: 44px; }
 .pmw-entry-form { flex: 1; width: 100%; max-width: 27rem; margin: 0 auto; padding-top: clamp(20px, 9vh, 110px); }
@@ -770,7 +770,7 @@ button.pmw-line:hover .pmw-line-title { text-decoration: underline; text-underli
 /* A phone browser with a top URL bar and a bottom toolbar has less height (often 660-760px of window): compact the same page so it still fits with no scroll. */
 @media (max-width: 680px) and (max-height: 760px) {
   .pmw-entry:has(.pmw-welcome) { padding: calc(8px + var(--safe-top)) calc(18px + var(--safe-right)) max(10px, var(--safe-bottom)) calc(18px + var(--safe-left)); }
-  .pmw-entry:has(.pmw-welcome) .pmw-entry-top { min-height: 36px; }
+  .pmw-entry:has(.pmw-welcome) .pmw-entry-top, .pmw-entry:has(.pmw-welcome) .pmw-entry-brand { min-height: 36px; }
   .pmw-welcome { gap: 14px; margin: 6px auto 8px; justify-content: space-between; }
   .pmw-welcome-words { gap: 10px; }
   .pmw-welcome h1 { font-size: clamp(1.75rem, 8.2vw, 2.35rem); line-height: 1.1; }
@@ -892,6 +892,8 @@ button.pmw-line:hover .pmw-line-title { text-decoration: underline; text-underli
   }
 
   .pmw-phone-top .pmw-phone-plan, .pmw-phone-top .pmw-phone-back { display: flex; align-items: center; gap: 9px; min-width: 0; min-height: 44px; padding: 0; font-weight: 600; }
+  .pmw-phone-name { display: flex; align-items: center; min-width: 0; }
+  .pmw-phone-top .pmw-phone-brand { flex: none; width: 44px; height: 44px; margin-left: -9px; padding: 0; display: grid; place-items: center; }
   .pmw-phone-plan { font-family: var(--font-display); font-size: 1.0625rem; }
   .pmw-phone-plan span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .pmw-phone-top .pmw-phone-back { gap: 2px; margin-left: -8px; }

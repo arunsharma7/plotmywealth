@@ -19,6 +19,7 @@ export interface StartViewProps {
   onAnswers: (answers: FirstAnswers) => void;
   onDone: (plan: PlanData) => void;
   onFile: (raw: string) => void;
+  onHome: () => void;
   onLeave: (() => void) | null;
   onSignIn: (() => void) | null;
 }
@@ -45,7 +46,7 @@ const opensExpanded = (answers: FirstAnswers): boolean => {
   return answers.savingsKind === "roth" || answers.savingsKind === "cash";
 };
 
-export function StartView({ replaces, planName, signedIn, answers: before, onAnswers, onDone, onFile, onLeave, onSignIn }: StartViewProps) {
+export function StartView({ replaces, planName, signedIn, answers: before, onAnswers, onDone, onFile, onHome, onLeave, onSignIn }: StartViewProps) {
   const [answers, setAnswers] = useState(before ?? FIRST);
   const [expanded, setExpanded] = useState(() => opensExpanded(before ?? FIRST));
   const touched = answers !== (before ?? FIRST);
@@ -130,7 +131,7 @@ export function StartView({ replaces, planName, signedIn, answers: before, onAns
     : error ? "The test could not run" : "Working it out";
 
   return (
-    <EntryFrame action={onLeave ? { label: "Back", run: onLeave } : onSignIn ? { label: "Sign in", run: onSignIn } : undefined}>
+    <EntryFrame onHome={onHome} action={onLeave ? { label: "Back", run: onLeave } : onSignIn ? { label: "Sign in", run: onSignIn } : undefined}>
       <div className="pmw-start">
         <Page title="Your plan, in five sentences" lead="Rough numbers are fine. Change anything that is underlined, and the answer follows.">
           <div className="pmw-sentences">

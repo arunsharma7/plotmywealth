@@ -5,17 +5,19 @@ import type { EntryId } from "../pages";
 import { EntryFrame } from "./EntryFrame";
 import { ExampleChart } from "./ExampleChart";
 
-export function WelcomeView({ hasPlan, signedIn = false, onOpen, onLeave }: {
+export function WelcomeView({ hasPlan, signedIn = false, onOpen, onHome, onLeave }: {
   /** This browser holds a plan of the person's own, so there is no example to show. */
   hasPlan: boolean;
   /** Already signed in, so there is no Sign in to offer at the top right. */
   signedIn?: boolean;
   onOpen: (entry: EntryId) => void;
+  /** Missing when this page is the home page, because no plan is open yet. */
+  onHome?: () => void;
   /** To Home, with the example or with their plan. */
   onLeave: () => void;
 }) {
   return (
-    <EntryFrame action={HAS_ACCOUNTS && !signedIn ? { label: "Sign in", run: () => onOpen("sign-in") } : undefined}>
+    <EntryFrame action={HAS_ACCOUNTS && !signedIn ? { label: "Sign in", run: () => onOpen("sign-in") } : undefined} onHome={onHome}>
       <div className="pmw-welcome">
         <div className="pmw-welcome-words">
           <h1>Will your money last as long as <Mark>you{"\u00a0"}do?</Mark></h1>

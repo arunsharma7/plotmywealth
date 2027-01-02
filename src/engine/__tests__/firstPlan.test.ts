@@ -111,7 +111,7 @@ describe("StartView savings breakdown", () => {
   const nothing = () => undefined;
   const render = (answers: FirstAnswers) => renderToStaticMarkup(createElement(StartView, {
     replaces: null, planName: "My first plan", signedIn: false, answers,
-    onAnswers: nothing, onDone: nothing, onFile: nothing, onLeave: null, onSignIn: null,
+    onAnswers: nothing, onDone: nothing, onFile: nothing, onHome: nothing, onLeave: null, onSignIn: null,
   }));
 
   it("opens legacy Roth savings on the four-account view, intact and never folded into brokerage", () => {
@@ -281,7 +281,7 @@ describe("StartView housing sentence", () => {
   const nothing = () => undefined;
   const render = (answers: FirstAnswers) => renderToStaticMarkup(createElement(StartView, {
     replaces: null, planName: "My first plan", signedIn: false, answers,
-    onAnswers: nothing, onDone: nothing, onFile: nothing, onLeave: null, onSignIn: null,
+    onAnswers: nothing, onDone: nothing, onFile: nothing, onHome: nothing, onLeave: null, onSignIn: null,
   }));
 
   it("renders the housing dropdown on rent by default with no extra fields", () => {
@@ -370,7 +370,7 @@ describe("StartView footer links and answer card", () => {
   const nothing = () => undefined;
   const render = (answers: FirstAnswers) => renderToStaticMarkup(createElement(StartView, {
     replaces: null, planName: "My first plan", signedIn: false, answers,
-    onAnswers: nothing, onDone: nothing, onFile: nothing, onLeave: null, onSignIn: null,
+    onAnswers: nothing, onDone: nothing, onFile: nothing, onHome: nothing, onLeave: null, onSignIn: null,
   }));
 
   it("puts See the full answer between the two entry links and keeps it in the answer card", () => {
