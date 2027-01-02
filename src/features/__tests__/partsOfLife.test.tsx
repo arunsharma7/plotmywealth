@@ -87,11 +87,11 @@ describe("the estate page", () => {
   });
 
   it("says next to the total that state estate tax isn't counted, until a state is picked", () => {
-    expect(page()).toContain("before any state estate tax,");
-    expect(page()).toContain("Pick your state below");
-    expect(page("WA")).not.toContain("before any state estate tax,");
-    expect(page("WA")).toContain("Washington estate tax");
-    expect(page("none")).not.toContain("before any state estate tax,");
+    expect(page()).toContain("before any state estate tax");
+    expect(page()).toContain("Pick your state above");
+    expect(page("WA")).not.toContain("before any state estate tax");
+    expect(page("WA")).toContain("Washington estate tax <small>");
+    expect(page("none")).not.toContain("before any state estate tax");
   });
 
   it("shows what heirs keep, what tax takes, and how it changes over the years", () => {
@@ -101,6 +101,9 @@ describe("the estate page", () => {
     expect(markup).toContain("What heirs keep vs. what tax takes");
     expect(markup).toContain("Heirs&#x27; income tax on 401(k) and IRA");
     expect(markup).toContain("Net to heirs");
+    // One figure for each tax: the state question comes before the sums, and nothing repeats them.
+    expect(markup.indexOf("State estate tax")).toBeLessThan(markup.indexOf("Net to heirs"));
+    expect(markup).not.toContain("If you spent these savings yourself");
     expect(markup).toContain("What it is made of");
     expect(markup).toContain("What heirs keep over the years");
     expect(markup).toContain("After tax to heirs");

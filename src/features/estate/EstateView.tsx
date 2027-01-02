@@ -1,18 +1,17 @@
 import { useMemo, useState } from "react";
 import {
-  applyChanges, bestTrial, estateOf, HEIR_TAX_RATE, isAlone, RULES_2027, runProjection, snapshotsToday, successOf, taxOwedAtEnd, tryConversions,
+  applyChanges, bestTrial, estateOf, HEIR_TAX_RATE, isAlone, RULES_2027, runProjection, snapshotsToday, successOf, tryConversions,
   WASHINGTON_ESTATE, withMoves, WORTH_IT, type Estate, type SimulationResult,
 } from "../../engine";
 import { useSimulations } from "../../engine/useSimulationWorker";
 import type { PlanChanges, PlanData, PlanSettings, YearlySnapshot } from "../../types";
 import { formatCompactCurrency, formatFullCurrency, formatPercent, roundCurrency, TimeChart } from "../../ui/charts";
-import { Button, Facts, Lines, Mark, NumberInput, Page, Section, SettingRow, Sources } from "../../ui/components";
+import { Button, Lines, Mark, NumberInput, Page, Section, SettingRow, Sources } from "../../ui/components";
 import { SourceList } from "../explain/SourceList";
 import { outOf100 } from "../home/phrases";
 import type { PageId } from "../pages";
 import { ACCOUNT_LABELS } from "../plan/labels";
 import { planEvents } from "../planEvents";
-import { OwedNote } from "../taxes/AfterTaxNote";
 import { estateParts, heirSplitParts } from "./parts";
 
 export interface EstateViewProps {
@@ -35,6 +34,9 @@ const EMPTY_ESTATE: Estate = {
   stateTax: 0, stateLimit: null, worth: 0,
 };
 
+/** A tax as it comes off the total. */
+const less = (tax: number): string => `${tax >= 0.5 ? "−" : ""}${formatFullCurrency(tax)}`;
+
 const lastEstateOf = (plan: PlanData): Estate => {
   const last = snapshotsToday(runProjection(plan), plan.settings).at(-1);
   return last ? estateOf(plan, last) : EMPTY_ESTATE;
@@ -53,10 +55,8 @@ export function EstateView({ plan, snapshots, simulation, onSettings, onPlan, on
   const { settings } = plan;
   const estates = useMemo(() => snapshots.map((year) => estateOf(plan, year)), [plan, snapshots]);
   const estate = useMemo(() => estates.at(-1) ?? EMPTY_ESTATE, [estates]);
-  const owed = useMemo(() => taxOwedAtEnd(plan), [plan]);
   const parts = estateParts(estate);
   const splitParts = heirSplitParts(estate);
-  const estateTax = estate.federalTax + estate.stateTax;
   const heirRateText = formatPercent(estate.heirRate, Number.isInteger(estate.heirRate * 100) ? 0 : 1);
   const stateUnknown = settings.estate?.state === undefined;
   // One Social Security amount stands for both people, so what is left after a death is a guess.
@@ -67,7 +67,7 @@ export function EstateView({ plan, snapshots, simulation, onSettings, onPlan, on
 
   const events = useMemo(() => planEvents(plan), [plan]);
   const showYears = snapshots.length > 0 && estates.some((item) => item.total > 500);
-  const showSplit = estate.total > 500 && (estate.heirTax >= 1 || estateTax >= 1);
+  const showSplit = estate.total > 500;
   const conversion = useMemo(() => {
     if (!(estate.total > 500 && onGo)) return null;
     if (settings.conversion) {
@@ -119,7 +119,7 @@ export function EstateView({ plan, snapshots, simulation, onSettings, onPlan, on
           : <>Nothing is left at {settings.maxAge} with average returns</>}
       lead={(
         <>
-          {estate.total > 500 && `After the taxes below${stateUnknown ? ", but before any state estate tax," : ""} it is worth about ${roundCurrency(estate.worth)} to the people who inherit. `}
+          {estate.total > 500 && `${estate.worth > 500 ? "That is after" : "Nothing remains after"} the taxes below${stateUnknown ? ", but before any state estate tax" : ""}. `}
           {lowQuarter !== undefined && `In 1 of 4 scenarios, ${lowQuarter < 500 ? "no savings are left" : `savings end at ${formatCompactCurrency(lowQuarter)} or less`}. `}
           All in today's dollars.
         </>
@@ -129,10 +129,25 @@ export function EstateView({ plan, snapshots, simulation, onSettings, onPlan, on
           <h2 className="pmw-h2">Good to know</h2>
           <div className="pmw-note"><h3>Forms beat wills</h3><p>A 401(k), an IRA and most life insurance go to the person named on their form, whatever a will says. Check the names after a marriage, a divorce or a birth.</p></div>
           <div className="pmw-note"><h3>Ten years to take it out</h3><p>Most people who inherit a 401(k), an IRA or a Roth have to empty it by the end of the tenth year after. A spouse, a minor child and some others have more time.</p></div>
+          <div className="pmw-note"><h3>Gifts</h3><p>You can give {formatFullCurrency(RULES_2027.estate.yearlyGift)} a year to each person without a form{couple ? ", and so can your partner" : ""}.</p></div>
           <div className="pmw-note"><h3>Not legal advice</h3><p>This page is a planning picture. A will, a trust or a transfer needs a lawyer in your state.</p></div>
         </section>
       )}
     >
+      <div>
+        <SettingRow title="State estate tax" note="Some states tax what you leave, from much lower amounts than the federal tax. A few tax the people who inherit. The app only works out Washington's">
+          <select
+            className="pmw-input" aria-label="State estate tax" value={settings.estate?.state ?? ""}
+            onChange={(event) => patchEstate({ state: event.target.value === "WA" || event.target.value === "none" ? event.target.value : undefined })}
+          >
+            <option value="">Not counted</option>
+            <option value="WA">Washington</option>
+            <option value="none">My state has none</option>
+          </select>
+        </SettingRow>
+      </div>
+      {settings.abroad && <p>You plan to live abroad. Another country may tax what you leave too, and that isn't counted.</p>}
+
       {showSplit && (
         <Section title="What heirs keep vs. what tax takes">
           {splitParts.length > 0 && (
@@ -154,18 +169,27 @@ export function EstateView({ plan, snapshots, simulation, onSettings, onPlan, on
                 <th scope="row">Assets left at {settings.maxAge}{estate.debts > 500 && <> after {formatCompactCurrency(estate.debts)} debts</>}</th>
                 <td className="num">{formatFullCurrency(estate.total)}</td>
               </tr>
-              {estate.heirTax >= 1 && (
-                <tr>
-                  <th scope="row">Heirs' income tax on 401(k) and IRA ({heirRateText})</th>
-                  <td className="num">−{formatFullCurrency(estate.heirTax)}</td>
-                </tr>
-              )}
-              {estateTax >= 1 && (
-                <tr>
-                  <th scope="row">Federal & state estate tax</th>
-                  <td className="num">−{formatFullCurrency(estateTax)}</td>
-                </tr>
-              )}
+              <tr>
+                <th scope="row">Federal estate tax <small>Starts above {formatCompactCurrency(estate.federalLimit)}</small></th>
+                <td className="num">{less(estate.federalTax)}</td>
+              </tr>
+              {estate.stateLimit === null
+                ? (
+                  <tr>
+                    <th scope="row">State estate tax{stateUnknown && <> <small>Pick your state above</small></>}</th>
+                    <td className="num">{stateUnknown ? "Not counted" : less(0)}</td>
+                  </tr>
+                )
+                : (
+                  <tr>
+                    <th scope="row">Washington estate tax <small>Starts above {formatCompactCurrency(estate.stateLimit)} by then</small></th>
+                    <td className="num">{less(estate.stateTax)}</td>
+                  </tr>
+                )}
+              <tr>
+                <th scope="row">Heirs' income tax on 401(k) and IRA <small>At {heirRateText}</small></th>
+                <td className="num">{less(estate.heirTax)}</td>
+              </tr>
               <tr className="selected">
                 <th scope="row">Net to heirs</th>
                 <td className="num">{formatFullCurrency(estate.worth)}</td>
@@ -216,37 +240,6 @@ export function EstateView({ plan, snapshots, simulation, onSettings, onPlan, on
           </div>
         </Section>
       )}
-
-      <Facts items={[
-        {
-          label: "Federal estate tax", value: formatCompactCurrency(estate.federalTax),
-          note: `Starts above ${formatCompactCurrency(estate.federalLimit)}`,
-        },
-        estate.stateLimit === null
-          ? { label: "State estate tax", value: stateUnknown ? "Not counted" : "$0", note: stateUnknown ? "Pick your state below" : "Your state has none, you said" }
-          : {
-            label: "Washington estate tax", value: formatCompactCurrency(estate.stateTax),
-            note: `Starts above ${formatCompactCurrency(estate.stateLimit)} by then`,
-          },
-        { label: "Income tax for heirs", value: formatCompactCurrency(estate.heirTax), note: `${heirRateText} on the 401(k) and IRA` },
-        { label: "You can give each year", value: formatFullCurrency(RULES_2027.estate.yearlyGift), note: `to each person${couple ? ", from each of you" : ""}` },
-      ]} />
-
-      <div>
-        <SettingRow title="State estate tax" note="Some states tax what you leave, from much lower amounts than the federal tax. A few tax the people who inherit. The app only works out Washington's">
-          <select
-            className="pmw-input" aria-label="State estate tax" value={settings.estate?.state ?? ""}
-            onChange={(event) => patchEstate({ state: event.target.value === "WA" || event.target.value === "none" ? event.target.value : undefined })}
-          >
-            <option value="">Not counted</option>
-            <option value="WA">Washington</option>
-            <option value="none">My state has none</option>
-          </select>
-        </SettingRow>
-      </div>
-      {settings.abroad && <p>You plan to live abroad. Another country may tax what you leave too, and that isn't counted.</p>}
-
-      {estate.total > 500 && <p className="pmw-small"><OwedNote owed={owed} age={settings.maxAge} /> Heirs usually owe nothing on that growth.</p>}
 
       {showYears && (
         <Section title="What heirs keep over the years">

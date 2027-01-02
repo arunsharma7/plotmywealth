@@ -398,6 +398,15 @@ describe("DebtEditor payoff hint", () => {
     ...changes,
   });
 
+  it("offers only things owned today, and keeps a tie that is already there", () => {
+    const plan = planWith();
+    const thing = { assetType: "house", purchasePrice: 1, currentValue: 1, growthRate: 0 } as const;
+    plan.realAssets = [{ ...thing, id: "now", name: "Home", purchaseYear: 2027 }, { ...thing, id: "later", name: "Later home", purchaseYear: 2035 }];
+    const offered = (item: Liability) => optionLabels(select(expand(<DebtEditor item={item} plan={plan} patch={vi.fn()} />), "It paid for"));
+    expect(offered(loan())).toEqual(["Nothing in particular", "Home"]);
+    expect(offered(loan({ linkedAssetId: "later" }))).toEqual(["Nothing in particular", "Home", "Later home"]);
+  });
+
   it("warns about interest only on the payment, unless a linked sale pays the loan off", () => {
     const plan = planWith();
     const insufficient = expand(<DebtEditor item={loan()} plan={plan} patch={vi.fn()} />);

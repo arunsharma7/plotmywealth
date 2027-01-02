@@ -152,7 +152,7 @@ export function StartView({ replaces, planName, signedIn, answers: before, onAns
               {housing === "mortgage" && (
                 <span className="pmw-sentence-sub pmw-sub-ledger" role="group" aria-label="Home loan details">
                   <span className="pmw-sub-row">
-                    <span className="pmw-sub-label">Loan payment</span>
+                    <span className="pmw-sub-label">Loan payment<small>Part of the ${answers.monthlySpending.toLocaleString("en-US")}</small></span>
                     <span className="pmw-sub-value">
                       {moneyBlank(answers.mortgagePayment ?? 0, "Monthly home loan payment", (next) => setAnswers((current) => ({ ...current, mortgagePayment: next })))}
                       <span className="pmw-sub-unit">/ mo</span>
