@@ -155,7 +155,8 @@ describe("the estate page", () => {
     const data = shown(plan);
     const final = estateOf(plan, data.snapshots[data.snapshots.length - 1]);
     expect(final.total).toBeGreaterThan(500);
-    expect(final.worth).toBeLessThan(0);
+    expect(final.worth).toBe(0);
+    expect(final.heirTax).toBeCloseTo(final.total, 4);
     const markup = renderToStaticMarkup(<EstateView {...data} onSettings={nothing} onPlan={nothing} onVersion={nothing} onGo={nothing} />);
     expect(markup).not.toContain("Heirs keep about");
     expect(markup).toContain("What heirs keep vs. what tax takes");

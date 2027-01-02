@@ -117,6 +117,20 @@ describe("future asset purchases", () => {
     expectConservation(years);
   });
 
+  it("still pays the mortgage from the old home when a new one is planned", () => {
+    const house = { assetType: "house", growthRate: 0, saleCostPercent: 0 } as const;
+    const plan = makePlan({ currentYear: 2030, currentAge: 65, maxAge: 67 }, {
+      realAssets: [
+        { ...house, id: "old", name: "Old", purchaseYear: 2030, purchasePrice: 500_000, currentValue: 500_000, sellYear: 2031 },
+        { ...house, id: "new", name: "New", purchaseYear: 2031, purchasePrice: 200_000, currentValue: 200_000 },
+      ],
+      liabilities: [{ id: "loan", name: "Loan", liabilityType: "mortgage", currentBalance: 100_000, interestRate: 0, monthlyPayment: 0, isPaidOff: false, interestIsTaxDeductible: true }],
+    });
+    const year = runProjection(plan)[1];
+    expect(year.saleProceeds).toBeCloseTo(400_000, 6);
+    expect(year.totalLiabilities).toBe(0);
+  });
+
   it("keeps every dollar accounted for across a whole plan with inflation, growth and a later sale", () => {
     const plan = makePlan({ currentYear: 2030, currentAge: 60, retirementAge: 60, maxAge: 78, inflationRate: 0.03, expectedReturn: 0.05, stockAllocation: 0.6, bondAllocation: 0.4 }, {
       accounts: cash(1_000_000),
